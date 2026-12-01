@@ -1,0 +1,1 @@
+{"name":"admin-api","type":"module","private":true,"dependencies":{"@l77/schema":"workspace:*","express":"^5.1.0"}}

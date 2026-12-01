@@ -1,0 +1,107 @@
+---
+import {render} from 'astro:content'
+import {entries, site, url,base} from '../lib'
+import {renderMarkdown} from '@l77/schema/markdown'
+import Showcase from '../components/Showcase.astro'
+import '../styles/site.css'
+export async function getStaticPaths(){
+ const paths=[]
+ for(const en of (site.english?[false,true]:[false])){
+  const prefix=en?'en/':''
+  const lists=await entries(en)
+  for(const section of ['', 'builds','journal','about'] as const){
+   paths.push({params:{path:(prefix+section).replace(/\/$/,'')||undefined},props:{en,section,id:''}})
+   if(section==='builds'||section==='journal') for(const item of lists[section])
+    paths.push({params:{path:prefix+section+'/'+item.id},props:{en,section,id:item.id}})
+  }
+ }
+ return paths
+}
+const {en,section,id}=Astro.props
+const loc=(zh:string,eng:string)=>en?eng:zh
+const link=(path='')=>url((en?'en/':'')+path)
+const lists=await entries(en)
+const item=(section==='builds'||section==='journal')?lists[section].find(row=>row.id===id):undefined
+const name=(d:{title:string,titleEn:string})=>en?d.titleEn:d.title
+const desc=(d:{description:string,descriptionEn:string})=>en?d.descriptionEn:d.description
+const sectionName={builds:'Builds',journal:'Journal',about:'About','':'Home'}[section]
+const title=item?(!en && item.data.seoTitle || name(item.data)):section?sectionName:site.name
+const description=item?(!en && item.data.seoDescription || desc(item.data)):desc(site)
+const path=[section,id].filter(Boolean).join('/')
+const translated=!item || Boolean(item.data.titleEn.trim()&&item.data.descriptionEn.trim()&&item.data.bodyEn.trim())
+const alt=url((en?'':'en/')+(translated?path:section)+(section?'/':''))
+const canonical=new URL(link(path+(path?'/':'')),Astro.site)
+const mdx=item?.filePath?.endsWith('.mdx')&&!en
+const rendered=item && mdx?await render(item):null
+const renderedMarkdown=item&&!mdx?renderMarkdown(en?item.data.bodyEn:item.body||'',base):null
+const headings=rendered?.headings||renderedMarkdown?.headings||[]
+const Content=rendered?.Content
+const selected=site.featuredSelection===null?lists.builds.filter(b=>b.data.featured):site.featuredSelection.flatMap((slug:string)=>lists.builds.filter(b=>b.id===slug))
+const recent=lists.journal.slice(0,site.journalCount)
+const about=en?site.aboutEn:site.about
+const contact=en?site.cooperationEn:site.cooperation
+const siblings=section==='journal'?lists.journal:[]
+const index=siblings.findIndex(p=>p.id===id)
+const trackScript=import.meta.env.PUBLIC_UMAMI_SCRIPT
+const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
+---
+<!doctype html><html lang={loc('zh-CN','en')}><head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>{title===site.name?title:title+' · '+site.name}</title><meta name="description" content={description}/>
+<link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
+<meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
+<link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}
+<link rel="alternate" type="application/rss+xml" href={url('rss.xml')}/>
+{trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
+{site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
+</head><body data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
+<header class="shell mast"><a class="brand" href={link()}><span class="mark" aria-hidden="true">❀</span>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<main class="shell">
+{!section&&<>
+<section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1><p>{en?site.subtitleEn:site.subtitle}</p><i></i></div><img src={url('media/surface.svg')} alt=""/></section>
+<section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')} ↗</a></header>
+<Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
+<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span><b>↗</b></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<a class="more" href={link('journal/')}>{loc('全部文章','All writing')} ↗</a></section><section><h2>About <small>/ {loc('关于','Profile')}</small></h2><p>{about}</p><p>{contact}</p><a class="more" href={link('about/')}>{loc('个人介绍','About me')} ↗</a>
+{site.github&&<a data-event="github_click" href={site.github}>GitHub ↗</a>} {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email ↗</a>}</section></div></>}
+{section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1><small>/ {section==='about'?loc('关于','Profile'):section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small></header>
+{section==='about'&&<article class="about"><img src={url('media/surface.svg')} alt=""/><h2>{loc('我睡觉的时候不困','About me')}</h2><p>{about}</p><p>{contact}</p>{site.github&&<a data-event="github_click" href={site.github}>GitHub ↗</a>} {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email ↗</a>}</article>}
+{section==='builds'&&<div class="grid">{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
+{section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class="row" data-category={p.data.category} href={link('journal/'+p.id+'/')}><time>{p.data.date}</time><span>{name(p.data)}<small>{p.data.category}</small></span><b>↗</b></a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
+</section>}
+{item&&<article class="detail"><a class="more" href={link(section+'/')}>← {sectionName}</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date:item.data.status}</p><h1>{name(item.data)}</h1><p class="lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+{item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
+{headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
+<div class="prose">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
+{'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub ↗</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo ↗</a>}
+{section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}>{i?'→':'←'} {name(p.data)}</a>)}</nav>}</article>}
+</main><footer class="shell">{site.name}<a href={url('rss.xml')}>RSS ↗</a></footer>
+<script>
+document.querySelector<HTMLElement>('[data-language]')?.addEventListener('click',e=>sessionStorage.setItem('language',(e.currentTarget as HTMLElement).dataset.language!))
+const select=document.querySelector<HTMLSelectElement>('#category')
+if(select){
+ const rows=Array.from(document.querySelectorAll<HTMLElement>('[data-category]'))
+ let page=0
+ function draw(){
+  const filtered=rows.filter(r=>!select?.value||r.dataset.category===select.value)
+  rows.forEach(r=>r.hidden=true)
+  filtered.slice(page*10,(page+1)*10).forEach(r=>r.hidden=false)
+  const pager=document.querySelector<HTMLElement>('.pager')!
+  pager.hidden=filtered.length<=10
+  pager.querySelector('output')!.textContent=(page+1)+' / '+Math.ceil(filtered.length/10)
+  pager.querySelector<HTMLButtonElement>('#back')!.disabled=page===0
+  pager.querySelector<HTMLButtonElement>('#forward')!.disabled=(page+1)*10>=filtered.length
+ }
+ select.onchange=()=>{page=0;draw()}
+ document.querySelector('#back')!.addEventListener('click',()=>{page--;draw()})
+ document.querySelector('#forward')!.addEventListener('click',()=>{page++;draw()})
+ draw()
+}
+type Tracker={track:(name:string)=>void}
+const track=(event:string)=>(window as Window & {umami?:Tracker}).umami?.track(event)
+document.addEventListener('click',e=>{const node=(e.target as Element).closest<HTMLElement>('a[data-event]');if(node?.dataset.event)track(node.dataset.event)})
+if(document.body.dataset.event){
+ const send=()=>track(document.body.dataset.event!)
+ if((window as Window & {umami?:Tracker}).umami)send()
+ else document.querySelector('[data-tracker]')?.addEventListener('load',send,{once:true})
+}
+</script></body></html>
