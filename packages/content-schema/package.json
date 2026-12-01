@@ -1,0 +1,17 @@
+{
+  "name": "@l77/schema",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./index.js",
+    "./markdown": "./markdown.js",
+    "./storage": "./storage.js",
+    "./types": "./types.d.ts"
+  },
+  "dependencies": {
+    "zod": "^3.25.0",
+    "gray-matter": "^4.0.3",
+    "markdown-it": "^14.1.0",
+    "js-yaml": "^4.1.0"
+  }
+}

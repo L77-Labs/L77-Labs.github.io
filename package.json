@@ -1,0 +1,20 @@
+{
+  "name": "l77-labs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter website dev",
+    "admin": "pnpm --filter admin build && node --env-file-if-exists=.env.local services/admin-api/server.mjs",
+    "build": "pnpm --filter admin build && pnpm --filter website build",
+    "check": "pnpm --filter website check && pnpm --filter admin check",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "playwright-core": "^1.56.0"
+  },
+  "packageManager": "pnpm@12.18.0",
+  "engines": {
+    "node": ">=24"
+  }
+}

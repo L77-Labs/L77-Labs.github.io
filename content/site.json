@@ -1,0 +1,21 @@
+{
+  "name": "L77-Labs",
+  "description": "记录项目、工程实践与生活思考的个人数字空间。",
+  "descriptionEn": "A personal space for projects, engineering, and notes on life.",
+  "hero": "走着看，也是答案。",
+  "heroEn": "The answer unfolds along the way.",
+  "subtitle": "做点内容，记点过程。",
+  "subtitleEn": "Making things, documenting the journey.",
+  "about": "我是我睡觉的时候不困。这里记录 AI、工程、项目实践，以及一些生活与思考。",
+  "aboutEn": "I write about AI, engineering, the projects I build, and everyday life.",
+  "cooperation": "欢迎交流 AI 应用、工具开发和实际问题，从需求与初步思路聊起。",
+  "cooperationEn": "Get in touch to discuss AI applications, useful tools, or an idea worth exploring.",
+  "github": "",
+  "email": "",
+  "english": true,
+  "defaultLanguage": "zh",
+  "categories": ["Thoughts", "Engineering", "Build Log", "Life"],
+  "journalCount": 3,
+  "featuredCount": 3,
+  "defaultBuild": "l77-labs"
+}
