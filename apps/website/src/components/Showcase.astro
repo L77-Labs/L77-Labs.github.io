@@ -6,8 +6,8 @@ const {projects,en}=Astro.props
 const active=Math.max(0,projects.findIndex(p=>p.id===site.defaultBuild))
 ---
 {projects.length?<div class="showcase" tabindex="0" aria-label={en?'Featured projects':'精选项目'} data-active={active}>
-{projects.map((p,i)=><div class="stage" hidden={i!==active}><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt={en?p.data.titleEn:p.data.title}/></a><div class="copy"><span class="pill">{p.data.status}</span><h3>{en?p.data.titleEn:p.data.title}</h3><p>{en?p.data.descriptionEn:p.data.description}</p><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}>{en?'Explore project':'查看项目'} ↗</a></div></div>)}
-{projects.length>1&&<><div class="controls"><output aria-live="polite">{active+1} / {projects.length}</output><button data-step="-1" aria-label={en?'Previous project':'上一个项目'}>←</button><button data-step="1" aria-label={en?'Next project':'下一个项目'}>→</button></div><div class="thumbs">{projects.map((p,i)=><button data-index={i} aria-pressed={i===active}><img src={url(p.data.cover||'media/folds.svg')} alt=""/>{en?p.data.titleEn:p.data.title}</button>)}</div></>}
+{projects.map((p,i)=><div class="stage" hidden={i!==active}><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt={en?p.data.titleEn:p.data.title}/></a><div class="copy"><span class="pill">{p.data.status}</span><h3>{en?p.data.titleEn:p.data.title}</h3><p>{en?p.data.descriptionEn:p.data.description}</p><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}>{en?'Explore project':'查看项目'}</a></div></div>)}
+{projects.length>1&&<><div class="controls"><output aria-live="polite">{active+1} / {projects.length}</output><button data-step="-1" aria-label={en?'Previous project':'上一个项目'}>←</button><button data-step="1" aria-label={en?'Next project':'下一个项目'}>→</button></div><div class="thumbs">{projects.map((p,i)=><button data-index={i} hidden={i===active}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><span><strong>{en?p.data.titleEn:p.data.title}</strong><small>{en?p.data.descriptionEn:p.data.description}</small></span></button>)}</div></>}
 </div>:<p>{en?'No featured projects yet.':'暂无精选项目。'}</p>}
 <script>
 const box=document.querySelector<HTMLElement>('.showcase')
@@ -17,7 +17,10 @@ if(box){
  function show(n:number){
   active=(n+stages.length)%stages.length
   stages.forEach((row,i)=>row.hidden=i!==active)
-  box!.querySelectorAll('[data-index]').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===active)))
+  box!.querySelectorAll<HTMLButtonElement>('[data-index]').forEach((b,i)=>{
+   if(i===active && b===document.activeElement)box!.focus()
+   b.hidden=i===active
+  })
   const out=box!.querySelector('output');if(out)out.textContent=(active+1)+' / '+stages.length
  }
  box.querySelectorAll<HTMLElement>('[data-step],[data-index]').forEach(b=>b.onclick=()=>show(b.dataset.index===undefined?active+Number(b.dataset.step):Number(b.dataset.index)))
