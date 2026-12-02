@@ -9,7 +9,7 @@ status: Building
 order: 1
 featured: true
 draft: false
-cover: media/folds.svg
+cover: media/project-folds.webp
 bodyEn: |
   ## About this space
 

@@ -7,14 +7,14 @@
 使用 Node.js 24 和 pnpm 12.18.0。在工程根目录执行以下命令。
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev
+corepack pnpm install --frozen-lockfile
+corepack pnpm dev
 ```
 
 浏览器打开 http://127.0.0.1:4321/ 查看前台。在第二个终端启动后台。
 
 ```sh
-pnpm admin
+corepack pnpm admin
 ```
 
 浏览器打开 http://127.0.0.1:4177/ 。首次使用时，输入终端显示的随机登录密码。关闭终端里的服务即可结束本次会话。要使用固定密码，复制 `.env.example` 为 `.env.local` 并填写 `ADMIN_PASSWORD`，然后重新启动。两个开发服务分别支持单独运行。
