@@ -15,6 +15,7 @@ import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { chromium } from "playwright-core";
+import { readDocument, writeDocument } from "../packages/content-schema/storage.js";
 const temp = await mkdtemp(path.join(os.tmpdir(), "l77-front-fixture-"));
 const exec = promisify(execFile);
 let server, browser;
@@ -48,7 +49,23 @@ try {
     path.join(temp, "content/builds/draft.md"),
     project.replace("draft: false", "draft: true"),
   );
-  await exec(
+  const journal = path.join(temp, "content/journal");
+  await mkdir(journal,{recursive:true});
+  const original = writeDocument({title:"原文章",description:"中文摘要",date:"2026-01-02",
+    category:"测试",draft:false,titleEn:"Original article",descriptionEn:"English summary",bodyEn:"Original body"},"中文正文");
+  await writeFile(path.join(journal,"local-first.md"),original);
+  const {data, body} = readDocument(original);
+  const source = path.join(journal, "source.md");
+  data.open_questions = [
+    {id:"first", question:"尚待观察？", status:"open"},
+    {id:"next", question:"后来如何？", status:"evolved", follow_up:"/journal/local-first"},
+    {id:"last", question:"判断是什么？", status:"closed"}
+  ];
+  data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
+  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02"});
+  await writeFile(source, writeDocument(data, body));
+  await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
+  const build = () => exec(
     process.execPath,
     [path.resolve("apps/website/node_modules/astro/astro.js"), "build"],
     {
@@ -63,6 +80,7 @@ try {
       },
     },
   );
+  await build();
   const out = path.join(website, "dist");
   async function checkLinks(dir) {
     for (const item of await readdir(dir, { withFileTypes: true })) {
@@ -84,6 +102,26 @@ try {
     }
   }
   await checkLinks(out);
+  const html = route => readFile(path.join(out, route, "index.html"), "utf8");
+  const zh = await html("journal/source"), en = await html("en/journal/later-thoughts");
+  assert.ok(zh.includes('hreflang="en" href="https://example.invalid/repo/en/journal/later-thoughts/"'));
+  assert.ok(en.includes('hreflang="zh-CN" href="https://example.invalid/repo/journal/source/"'));
+  assert.ok(en.includes(data.dateEn));
+  assert.ok((await html("journal/neutral")).includes("English version not available yet"));
+  assert.ok(!(await readdir(path.join(out,"en/journal"))).includes("neutral"));
+  assert.ok((await html("en/questions")).includes('href="/repo/en/journal/later-thoughts/"'));
+  const aggregate = await html("questions");
+  for (const value of ["尚待观察？","后来如何？","判断是什么？","思考中","有后续","暂时想清楚了",
+    'href="/repo/journal/source/"','href="/repo/journal/local-first/"',data.date])
+    assert.ok(aggregate.includes(value), value);
+  assert.doesNotMatch(aggregate, /What changed/);
+  assert.match(await html("en/questions"), /What changed/);
+  assert.doesNotMatch(await html("en/questions"), /尚待观察/);
+  assert.match(await html("journal/source"), /我还没有想清楚的问题/);
+  assert.match(await html("journal/local-first"), /这篇文章回应了此前的问题/);
+  assert.doesNotMatch(await html("journal/neutral"), /我还没有想清楚的问题/);
+  assert.doesNotMatch(await html("en/journal/local-first"), /Earlier questions this article revisits/);
+
   assert.ok(!(await readdir(path.join(out, "en/builds"))).includes("fixture"));
   assert.ok(!(await readdir(path.join(out, "builds"))).includes("draft"));
   server = createServer(async (req, res) => {
@@ -146,6 +184,10 @@ try {
   assert.deepEqual(await page.evaluate(() => window.events), ["project_view"]);
   await page.goto(base + "journal/local-first/");
   assert.deepEqual(await page.evaluate(() => window.events), ["article_view"]);
+  data.open_questions[1].follow_up = "/journal/missing";
+  await writeFile(source, writeDocument(data, body));
+  await assert.rejects(build(), error => String(error.stderr).includes("/journal/missing"));
+  console.log("通过：双语问题、三种状态、来源及回应链接、空文章和无效关联构建检查");
   console.log(
     "通过：Pages 子路径及站内链接、英文缺译、草稿排除、双项目键盘/按钮/触控切换、滑动后详情链接、详情事件单次上报",
   );

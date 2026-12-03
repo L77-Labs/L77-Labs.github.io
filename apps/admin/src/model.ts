@@ -1,6 +1,6 @@
 import type { Journal, Build, Settings } from "@l77/schema/types";
 export type Kind = "journal" | "builds";
-export type Data = Omit<Journal, "date"> & { date?: string } & Partial<Build>;
+export type Data = Omit<Journal, "date" | "open_questions" | "open_questions_en"> & Partial<Pick<Journal, "date" | "open_questions" | "open_questions_en">> & Partial<Build>;
 export interface Entry {
   kind: Kind;
   slug: string;

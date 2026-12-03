@@ -1,7 +1,9 @@
 ---
-import {render} from 'astro:content'
+import {hasPublicEnglish} from "@l77/schema"
+import {getEntry,render} from 'astro:content'
 import {entries, site, url,base} from '../lib'
 import {renderMarkdown} from '@l77/schema/markdown'
+import QuestionNotes from '../components/QuestionNotes.astro'
 import Showcase from '../components/Showcase.astro'
 import '../styles/site.css'
 export async function getStaticPaths(){
@@ -9,7 +11,7 @@ export async function getStaticPaths(){
  for(const en of (site.english?[false,true]:[false])){
   const prefix=en?'en/':''
   const lists=await entries(en)
-  for(const section of ['', 'builds','journal','about'] as const){
+  for(const section of ['', 'builds','journal','about','questions'] as const){
    paths.push({params:{path:(prefix+section).replace(/\/$/,'')||undefined},props:{en,section,id:''}})
    if(section==='builds'||section==='journal') for(const item of lists[section])
     paths.push({params:{path:prefix+section+'/'+item.id},props:{en,section,id:item.id}})
@@ -24,15 +26,17 @@ const lists=await entries(en)
 const item=(section==='builds'||section==='journal')?lists[section].find(row=>row.id===id):undefined
 const name=(d:{title:string,titleEn:string})=>en?d.titleEn:d.title
 const desc=(d:{description:string,descriptionEn:string})=>en?d.descriptionEn:d.description
-const sectionName={builds:'Builds',journal:'Journal',about:'About','':'Home'}[section]
+const sectionName={builds:'Builds',journal:'Journal',about:'About',questions:loc('尚未想清楚','Open Questions'),'':'Home'}[section]
 const title=item?(!en && item.data.seoTitle || name(item.data)):section?sectionName:site.name
-const description=item?(!en && item.data.seoDescription || desc(item.data)):desc(site)
+const description=section==='questions'?loc('一些仍在思考的问题，以及它们后来如何发生变化。','Questions still in progress, and how those thoughts evolve over time.'):item?(!en && item.data.seoDescription || desc(item.data)):desc(site)
 const path=[section,id].filter(Boolean).join('/')
-const translated=!item || Boolean(item.data.titleEn.trim()&&item.data.descriptionEn.trim()&&item.data.bodyEn.trim())
-const alt=url((en?'':'en/')+(translated?path:section)+(section?'/':''))
+const article=item?.collection==='journal'?item:undefined
+const translated=article?(en?!article.data.draft:hasPublicEnglish(article.data)):!item || Boolean(item.data.titleEn.trim()&&item.data.descriptionEn.trim()&&item.data.bodyEn.trim())
+const otherSlug=article&&((en?article.data.slugZh:article.data.slugEn)??article.data.content_id??id)
+const alt=url((en?'':'en/')+(article?'journal/'+otherSlug:translated?path:section)+(section?'/':''))
 const canonical=new URL(link(path+(path?'/':'')),Astro.site)
 const mdx=item?.filePath?.endsWith('.mdx')&&!en
-const rendered=item && mdx?await render(item):null
+const rendered=item && mdx?await render(article ? (await getEntry('journal',article.data.content_id??article.id))! : item):null
 const renderedMarkdown=item&&!mdx?renderMarkdown(en?item.data.bodyEn:item.body||'',base):null
 const headings=rendered?.headings||renderedMarkdown?.headings||[]
 const Content=rendered?.Content
@@ -47,7 +51,7 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 ---
 <!doctype html><html lang={loc('zh-CN','en')}><head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{title===site.name?title:title+' · '+site.name}</title><meta name="description" content={description}/>
+<title>{section==='questions'?title+' | '+site.name:title===site.name?title:title+' · '+site.name}</title><meta name="description" content={description}/>
 <link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
 <link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}
@@ -55,7 +59,7 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 {trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
-<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1><p>{en?site.subtitleEn:site.subtitle}</p><i></i></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
@@ -68,9 +72,11 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
   {site.email && <a data-event="email_click" href={'mailto:'+site.email}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Email</a>}
 </div>}</section></div></>}
-{section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1><small>/ {section==='about'?loc('关于','Profile'):section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>
+{section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='about'?loc('关于','Profile'):section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
+{section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 {section==='journal'&&<a class="feed-link" type="application/rss+xml" href={url('rss.xml')}>{loc('RSS 订阅','RSS feed')}</a>}
 </header>
+{section==='questions'&&<QuestionNotes journal={lists.journal} en={en}/>}
 {section==='about'&&<article class="about"><img src={url('media/surface.svg')} alt=""/><h2>{loc('我睡觉的时候不困','About me')}</h2><p>{about}</p><p>{contact}</p>{site.github&&<a data-event="github_click" href={site.github}>GitHub</a>} {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email</a>}</article>}
 {section==='builds'&&<div class="grid">{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
 {section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class="row" data-category={p.data.category} href={link('journal/'+p.id+'/')}><time>{p.data.date}</time><span>{name(p.data)}<small>{p.data.category}</small></span></a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
@@ -83,6 +89,7 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
 <div class="prose">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
 {'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo</a>}
+{section==='journal'&&<QuestionNotes journal={lists.journal} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
 </main>
 <script>

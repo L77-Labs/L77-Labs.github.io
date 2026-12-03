@@ -1,0 +1,45 @@
+---
+import type {CollectionEntry} from 'astro:content'
+import {url} from '../lib'
+
+interface Props { journal: CollectionEntry<'journal'>[]; en: boolean; articleId?: string }
+const {journal, en, articleId} = Astro.props
+const text = (zh:string, english:string) => en ? english : zh
+const title = (article:CollectionEntry<'journal'>) => en ? article.data.titleEn : article.data.title
+const articleUrl = (id:string) => url((en?'en/':'')+'journal/'+id+'/')
+const lookup = new Map(journal.map(article => [article.data.content_id ?? article.id, article]))
+const questions = journal.flatMap(source => {
+  const rows = (en ? source.data.open_questions_en : source.data.open_questions) ?? []
+  return rows.map(q => {
+    const id = q.follow_up?.replace(/^\/journal\//,'').replace(/\/$/,'')
+    const target = id ? lookup.get(id) : undefined
+    if (id && (!target || target.id === source.id))
+      throw new Error(source.id+' / '+q.id+' ('+(en?'en':'zh')+'): 无效 follow_up '+q.follow_up+'，请选择同语言的其他公开文章')
+    return {q,source,target}
+  })
+})
+const own = articleId ? questions.filter(note => note.source.id===articleId) : questions
+const responses = articleId ? questions.filter(note => note.target?.id===articleId) : []
+const labels = {open:text('思考中','Open'), evolved:text('有后续','Evolved'), closed:text('暂时想清楚了','Closed')}
+---
+{(own.length>0 || !articleId) && <section class="notes">
+  {articleId && <h2>{text('我还没有想清楚的问题','Open Questions')}</h2>}
+  {!own.length && <p>{text('目前还没有记录问题。','No questions recorded yet.')}</p>}
+  {own.map(({q,source,target})=><div class="note">
+    <p>{q.question}</p>
+    <div class="byline"><span>{labels[q.status]}</span>
+    {!articleId && <><a href={articleUrl(source.id)}>{title(source)}</a><time datetime={source.data.date}>{source.data.date}</time></>}
+    {target && <span>{text('后续文章 · ','Follow-up · ')}<a href={articleUrl(target.id)}>{title(target)}</a></span>}</div>
+  </div>)}
+</section>}
+{responses.length>0 && <section class="notes"><h2>{text('这篇文章回应了此前的问题','Earlier questions this article revisits')}</h2>
+  {responses.map(({q,source})=><div class="note"><p>{q.question}</p><a href={articleUrl(source.id)}>{title(source)}</a></div>)}
+</section>}
+<style>
+.notes {margin:2rem 0;max-width:52rem;color:#435246;overflow-wrap:anywhere}
+.notes h2 {font-size:1.18rem;font-weight:500;margin-bottom:.8rem}
+.note {border-top:1px solid var(--line);padding:1rem 0}
+.note p {line-height:1.75;margin:0 0 .4rem}
+.byline {display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;align-items:baseline;font-size:.9rem}
+.notes a {text-decoration:underline;text-underline-offset:.22em}
+</style>
