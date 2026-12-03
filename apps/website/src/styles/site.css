@@ -542,19 +542,18 @@ blockquote {
     display: flex;
     flex-direction: column;
   }
-  .home .hero { flex: 1 0 auto; }
+  .home .hero { flex: none; }
   .home .band {
-    flex: 2 0 auto;
+    flex: none;
     display: grid;
     align-content: center;
   }
-  .home .lower { flex: 1 0 auto; align-content: center; }
+  .home .lower { flex: none; align-content: start; }
   .home .hero > div { transform:translateY(-.4rem); }
   html[lang="en"] .home .hero h1 { max-width:19ch; text-wrap:balance; }
 }
 @media(min-width:1024px){
   .home .mast .locale { white-space:nowrap; position:absolute; left:calc(100% + 1.4rem); }
-  .home .mast nav a:first-child { text-decoration:underline; text-decoration-color:var(--sage); text-decoration-thickness:2px; text-underline-offset:.47em; }
 }
 
 .home-contacts {
@@ -583,3 +582,43 @@ blockquote {
 .unavailable-language { position:relative; color:var(--sage); cursor:help }
 .unavailable-language small { display:none; position:absolute; right:0; top:100%; z-index:1; background:var(--paper,#faf7f0); padding:.4rem .7rem; white-space:nowrap }
 .unavailable-language:hover small, .unavailable-language:focus small { display:block }
+.grid.single-project { grid-template-columns: minmax(0, 1fr); max-width: 48rem; margin-inline: auto; }
+
+/* Keep the project readable at intermediate widths without stretching the bands. */
+@media (min-width:721px) and (max-width:1023px) {
+  .home .hero, .home .band, .home .lower { flex: none; }
+  .home .hero { padding-block: 2rem; }
+  .home .band { padding-block: 2rem; }
+  .home .stage { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .home .stage img { aspect-ratio: 2.49; width: 100%; }
+  .home .copy { padding-bottom: 0; }
+  .home .lower { padding-block: 2rem; }
+}
+@media (max-width:720px) {
+  .home .mast { height:auto; min-height:54px; gap:.25rem; flex-wrap:wrap; }
+  .home .mast nav { gap:0; }
+  .home .mast nav a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding-inline:.4rem; }
+  .home .mast .locale { margin-left:.15rem; padding-left:.5rem; }
+  .home .hero img { height:70px; object-fit:cover; object-position:center; }
+}
+@media (min-width:721px) and (max-width:1023px) {
+  .home .lower .row { gap: 1rem; }
+}
+@media (max-width:720px) {
+  .home .lower .row:last-child { border-bottom: 0; }
+}
+
+.home .band { border-top: 0; padding-block: 1.5rem 2rem; }
+.home .lower { padding-block: 1.5rem 2rem; }
+@media (max-width:720px) {
+  .home .band { padding-block: 1.25rem 1.5rem; }
+  .home .lower { padding-block: 1.25rem 1.5rem; }
+}
+.site-footer { padding-block: 3rem 1.5rem; color:var(--sage); font-size:.85rem; }
+.mast nav { font-size: .95rem; color: #536158; }
+.home .mast nav { font-size: .95rem; }
+.mast nav a[aria-current] { color: var(--ink); border-bottom-width: 1px; }
+.mast nav a:hover { color: var(--ink); text-decoration: none; }
+@media (max-width:720px) {
+  .mast nav, .home .mast nav { font-size: .875rem; }
+}

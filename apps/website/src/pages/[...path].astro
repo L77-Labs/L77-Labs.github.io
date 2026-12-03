@@ -4,8 +4,10 @@ import {getEntry,render} from 'astro:content'
 import {entries, site, url,base} from '../lib'
 import {renderMarkdown} from '@l77/schema/markdown'
 import QuestionNotes from '../components/QuestionNotes.astro'
+import ContactLinks from '../components/ContactLinks.astro'
 import Showcase from '../components/Showcase.astro'
 import '../styles/site.css'
+import '@l77/schema/reading.css'
 export async function getStaticPaths(){
  const paths=[]
  for(const en of (site.english?[false,true]:[false])){
@@ -37,7 +39,7 @@ const alt=url((en?'':'en/')+(article?'journal/'+otherSlug:translated?path:sectio
 const canonical=new URL(link(path+(path?'/':'')),Astro.site)
 const mdx=item?.filePath?.endsWith('.mdx')&&!en
 const rendered=item && mdx?await render(article ? (await getEntry('journal',article.data.content_id??article.id))! : item):null
-const renderedMarkdown=item&&!mdx?renderMarkdown(en?item.data.bodyEn:item.body||'',base):null
+const renderedMarkdown=item&&!mdx?renderMarkdown(en?item.data.bodyEn:item.body||'',base,name(item.data)):null
 const headings=rendered?.headings||renderedMarkdown?.headings||[]
 const Content=rendered?.Content
 const selected=site.featuredSelection===null?lists.builds.filter(b=>b.data.featured):site.featuredSelection.flatMap((slug:string)=>lists.builds.filter(b=>b.id===slug))
@@ -62,36 +64,32 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 <header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
-<section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1><p>{en?site.subtitleEn:site.subtitle}</p><i></i></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
-<section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')}<span aria-hidden="true">&nbsp;→</span></a></header>
+<section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
+<section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')}<span aria-hidden="true">&nbsp;↗</span></a></header>
 <Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
-<div class="lower"><img class="orbit" src={url('art/home-orbit.webp')} width="234" height="169" alt=""/><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;→</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section><h2>About <small>/ {loc('关于','Profile')}</small></h2><p>{about}</p><p>{contact}</p>
-{(site.github || site.email) && <div class="home-contacts">
-  {site.github && <a data-event="github_click" href={site.github}>
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.29-1.25-1.63-1.25-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .71 1.94 1.22 3.26.72.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.97.72.79 1.16 1.79 1.16 3.02 0 4.3-2.63 5.25-5.13 5.53.4.35.76 1.03.76 2.08v3.29c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg>GitHub</a>}
-  {site.email && <a data-event="email_click" href={'mailto:'+site.email}>
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4.5" width="20" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>Email</a>}
-</div>}</section></div></>}
+<div class="lower"><img class="orbit" src={url('art/home-orbit.webp')} width="234" height="169" alt=""/><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section><h2>About <small>/ {loc('关于','Profile')}</small></h2>{about.split(/\n\s*\n/).map(paragraph=><p>{paragraph}</p>)}<p>{contact}</p>
+<ContactLinks en={en}/></section></div></>}
 {section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='about'?loc('关于','Profile'):section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 {section==='journal'&&<a class="feed-link" type="application/rss+xml" href={url('rss.xml')}>{loc('RSS 订阅','RSS feed')}</a>}
 </header>
 {section==='questions'&&<QuestionNotes journal={lists.journal} en={en}/>}
-{section==='about'&&<article class="about"><img src={url('media/surface.svg')} alt=""/><h2>{loc('我睡觉的时候不困','About me')}</h2><p>{about}</p><p>{contact}</p>{site.github&&<a data-event="github_click" href={site.github}>GitHub</a>} {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email</a>}</article>}
-{section==='builds'&&<div class="grid">{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
+{section==='about'&&<article class="about"><img src={url('media/surface.svg')} alt=""/>{about.split(/\n\s*\n/).map(paragraph=><p>{paragraph}</p>)}<p>{contact}</p><ContactLinks en={en}/></article>}
+{section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
 {section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class="row" data-category={p.data.category} href={link('journal/'+p.id+'/')}><time>{p.data.date}</time><span>{name(p.data)}<small>{p.data.category}</small></span></a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
 </section>}
-{item&&<article class="detail"><a class="back-link" href={link(section+'/')}>
+{item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
   <span aria-hidden="true">←</span>
   {section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}
-</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date:item.data.status}</p><h1>{name(item.data)}</h1><p class="lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date:item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
-<div class="prose">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
+<div class="prose reading-body">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
 {'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo</a>}
 {section==='journal'&&<QuestionNotes journal={lists.journal} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
 </main>
+<footer class="shell site-footer"><small>© {new Date().getUTCFullYear()} {site.name}</small></footer>
 <script>
 document.querySelector<HTMLElement>('[data-language]')?.addEventListener('click',e=>sessionStorage.setItem('language',(e.currentTarget as HTMLElement).dataset.language!))
 const select=document.querySelector<HTMLSelectElement>('#category')

@@ -1,0 +1,61 @@
+.reading {
+  font-family: Georgia, "Songti SC", "Noto Serif CJK SC", serif;
+  color: #25312c;
+  --reading-size: clamp(1.0625rem, 1rem + .25vw, 1.1875rem);
+  max-inline-size: min(100%, calc(42 * var(--reading-size)));
+  margin-inline: auto;
+}
+.reading:lang(en) { max-inline-size: min(100%, 68ch); }
+.reading .reading-title {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 2.8rem);
+  line-height: 1.32;
+  margin-block: .7em .4em;
+  text-wrap: balance;
+}
+.reading .reading-lead {
+  color: #536158;
+  font-size: 1.12rem;
+  line-height: 1.75;
+  margin-block: .8em 1.5em;
+}
+.reading .reading-body {
+  font-size: var(--reading-size);
+  line-height: 1.85;
+  margin-block: 1.8em;
+  overflow-wrap: anywhere;
+}
+.reading .reading-body p { margin: 0 0 1em; line-height: inherit; }
+.reading .reading-body :is(h1,h2,h3,h4) {
+  line-height: 1.45;
+  margin: 1.9em 0 .65em;
+  text-wrap: balance;
+}
+.reading-body h2 { font-size: 1.42em; }
+.reading-body h3 { font-size: 1.18em; }
+.reading-body :is(ul,ol) { padding-inline-start: 1.6em; margin-block: 1em; }
+.reading-body li + li { margin-top: .35em; }
+.reading .reading-body blockquote {
+  border-inline-start: 3px solid #94a28c;
+  color: #49594f;
+  background: transparent;
+  margin: 1.5em 0;
+  padding: .15em 1em;
+}
+.reading-body blockquote p:last-child { margin-bottom: 0; }
+.reading-body img { max-width: 100%; height: auto; }
+.reading-body p > img:only-child { display: block; margin: 1.6em auto; }
+.reading-body :is(pre,table) { display: block; max-width: 100%; overflow-x: auto; }
+.reading-body pre { background: #eeefe8; padding: 1em; font-size: .9em; }
+.reading-body a { text-decoration: underline; text-underline-offset: .18em; }
+.detail.reading { padding-block: 1.5rem 2rem; }
+.detail.reading .back-link { margin-bottom: .75rem; }
+.detail.reading .meta { margin: .5rem 0 .65rem; }
+.detail.reading .reading-title {
+  font-size: clamp(1.65rem, 1.1rem + 1.6vw, 2.35rem);
+  margin-block: .4em .45em;
+}
+.detail.reading .reading-lead { margin-block: .6em .9em; }
+.detail.reading > small { display: block; }
+.detail.reading > .cover { display: block; margin-block: 1.1rem; }
+.detail.reading > details { margin-block: 1rem; }
+.detail.reading .reading-body { margin-block: 1.2em; }

@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     ".": "./index.js",
+    "./reading.css": "./reading.css",
     "./markdown": "./markdown.js",
     "./storage": "./storage.js",
     "./types": "./types.d.ts"

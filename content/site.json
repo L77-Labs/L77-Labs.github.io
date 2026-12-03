@@ -6,15 +6,20 @@
   "heroEn": "The answer unfolds along the way.",
   "subtitle": "做点内容，记点过程。",
   "subtitleEn": "Making things, documenting the journey.",
-  "about": "我是我睡觉的时候不困。这里记录 AI、工程、项目实践，以及一些生活与思考。",
+  "about": "这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。\n\n平时会折腾 AI、工程和各种项目，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。\n\n没有特别固定的主题，感兴趣的事情就去试试，遇到值得思考的问题就写下来。",
   "aboutEn": "I write about AI, engineering, the projects I build, and everyday life.",
-  "cooperation": "欢迎交流 AI 应用、工具开发和实际问题，从需求与初步思路聊起。",
+  "cooperation": "走着看，也是一种答案。",
   "cooperationEn": "Get in touch to discuss AI applications, useful tools, or an idea worth exploring.",
   "github": "",
   "email": "",
   "english": true,
   "defaultLanguage": "zh",
-  "categories": ["Thoughts", "Engineering", "Build Log", "Life"],
+  "categories": [
+    "Thoughts",
+    "Engineering",
+    "Build Log",
+    "Life"
+  ],
   "journalCount": 3,
   "featuredCount": 3,
   "defaultBuild": "l77-labs"
