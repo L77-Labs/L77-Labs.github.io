@@ -1,0 +1,13 @@
+---
+import {site} from '../lib'
+const {en=false}=Astro.props
+---
+{(site.github || site.email) && <div class="contact-links">
+  <span>{en?'Get in touch':'欢迎交流'}</span>
+  {site.github&&<a data-event="github_click" href={site.github}>GitHub <span aria-hidden="true">↗</span></a>}
+  {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email <span aria-hidden="true">↗</span></a>}
+</div>}
+<style>
+.contact-links {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.1rem;margin-top:1.25rem}
+a {display:inline-flex;align-items:center;gap:.3rem;min-height:44px;text-decoration:underline;text-underline-offset:.22em}
+</style>
