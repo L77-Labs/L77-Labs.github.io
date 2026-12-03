@@ -9,6 +9,10 @@ export default defineConfig({
     vite: {cacheDir:"./.preview-cache/vite"}
   }),
   build: { inlineStylesheets: "always" },
+  redirects: {
+    "/about/": (process.env.SITE_BASE || "/").replace(/\/?$/, "/") + "#about",
+    "/en/about/": (process.env.SITE_BASE || "/").replace(/\/?$/, "/") + "en/#about"
+  },
   trailingSlash: "always",
   integrations: [mdx(), sitemap()],
   devToolbar: { enabled: false },

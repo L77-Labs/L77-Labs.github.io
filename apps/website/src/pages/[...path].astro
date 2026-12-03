@@ -13,7 +13,7 @@ export async function getStaticPaths(){
  for(const en of (site.english?[false,true]:[false])){
   const prefix=en?'en/':''
   const lists=await entries(en)
-  for(const section of ['', 'builds','journal','about','questions'] as const){
+  for(const section of ['', 'builds','journal','questions'] as const){
    paths.push({params:{path:(prefix+section).replace(/\/$/,'')||undefined},props:{en,section,id:''}})
    if(section==='builds'||section==='journal') for(const item of lists[section])
     paths.push({params:{path:prefix+section+'/'+item.id},props:{en,section,id:item.id}})
@@ -44,8 +44,6 @@ const headings=rendered?.headings||renderedMarkdown?.headings||[]
 const Content=rendered?.Content
 const selected=site.featuredSelection===null?lists.builds.filter(b=>b.data.featured):site.featuredSelection.flatMap((slug:string)=>lists.builds.filter(b=>b.id===slug))
 const recent=lists.journal.slice(0,site.journalCount)
-const about=en?site.aboutEn:site.about
-const contact=en?site.cooperationEn:site.cooperation
 const siblings=section==='journal'?lists.journal:[]
 const index=siblings.findIndex(p=>p.id===id)
 const trackScript=import.meta.env.PUBLIC_UMAMI_SCRIPT
@@ -61,22 +59,24 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 {trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
-<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
 <section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')}<span aria-hidden="true">&nbsp;↗</span></a></header>
 <Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
-<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section><h2>About <small>/ {loc('关于','Profile')}</small></h2>{en?<p>Notes on AI, engineering, projects, and everyday observations — things I’m making and ideas still taking shape.</p>:<><p>这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。</p><p>平时会折腾 AI、工程和各种比赛，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。</p></>}
+<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section id="about"><h2>About <small>/ {loc('关于','Profile')}</small></h2>{en?<p>Notes on AI, engineering, projects, and everyday observations — things I’m making and ideas still taking shape.</p>:<><p>这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。</p><p>平时会折腾 AI、工程和各种比赛，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。</p></>}
 <ContactLinks en={en}/></section></div></>}
-{section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='about'?loc('关于','Profile'):section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
+{section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 {section==='journal'&&<a class="feed-link" type="application/rss+xml" href={url('rss.xml')}>{loc('RSS 订阅','RSS feed')}</a>}
 </header>
 {section==='questions'&&<QuestionNotes journal={lists.journal} en={en}/>}
-{section==='about'&&<article class="about"><img src={url('media/surface.svg')} alt=""/>{about.split(/\n\s*\n/).map(paragraph=><p>{paragraph}</p>)}<p>{contact}</p><ContactLinks en={en}/></article>}
 {section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
-{section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class="row" data-category={p.data.category} href={link('journal/'+p.id+'/')}><time>{p.data.date}</time><span>{name(p.data)}<small>{p.data.category}</small></span></a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
+{section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
+{p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
+<div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.date}>{p.data.date}</time><span>{p.data.category}</span></div></div>
+</a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
 </section>}
 {item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
   <span aria-hidden="true">←</span>
