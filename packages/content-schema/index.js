@@ -32,8 +32,35 @@ const common = z
     seoDescription: extra,
   })
   .strict();
+const question = z.object({
+  id: slugSchema,
+  question: z.string().trim().min(1),
+  status: z.enum(["open", "evolved", "closed"]),
+  follow_up: z.union([slugSchema, z.string().regex(/^\/journal\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/, "后续文章路径无效")]).nullish()
+}).strict().superRefine((value, ctx) => {
+  if (value.status === "open" && value.follow_up)
+    ctx.addIssue({code: "custom", path: ["follow_up"], message: "思考中的问题不能关联后续文章"});
+  if (value.status === "evolved" && !value.follow_up)
+    ctx.addIssue({code: "custom", path: ["follow_up"], message: "有后续的问题必须选择关联文章"});
+});
+const questions = z.array(question).refine(
+  rows => new Set(rows.map(row => row.id)).size === rows.length,
+  "同一语言内的问题标识必须唯一"
+).default([]);
 export const schemas = {
-  journal: common.extend({ date: z.string().date() }),
+  journal: common.extend({
+    content_id: slugSchema.optional(),
+    slugZh: slugSchema.optional(),
+    slugEn: slugSchema.optional(),
+    dateEn: z.string().date().optional(),
+    englishPublished: z.boolean().optional(),
+    date: z.string().date(),
+    open_questions: questions,
+    open_questions_en: questions
+  }).superRefine((article, ctx) => {
+    if (article.englishPublished && !(article.slugEn && article.dateEn && article.titleEn && article.descriptionEn && article.bodyEn.trim()))
+      ctx.addIssue({code:"custom", path:["englishPublished"], message:"公开英文版需要英文网址、日期、标题、摘要和正文"});
+  }),
   builds: common.extend({
     status: z.enum(["Building", "Active", "Open Source", "Archived"]),
     order: z.number().int().nonnegative(),
@@ -69,3 +96,9 @@ export const settingsSchema = z
     (s) => s.english || s.defaultLanguage === "zh",
     "英文关闭时默认语言须为中文",
   );
+
+// Older bilingual articles were public as soon as all English fields existed.
+export function hasPublicEnglish(data) {
+  return data.englishPublished ?? (!data.content_id && !data.draft &&
+    Boolean(data.titleEn.trim() && data.descriptionEn.trim() && data.bodyEn.trim()));
+}

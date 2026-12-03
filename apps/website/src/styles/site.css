@@ -578,3 +578,8 @@ blockquote {
   margin-right: .75rem;
   border-left: 1px solid var(--line);
 }
+.pageTitle:has(.questions-link) {flex-wrap:wrap}
+.questions-link {font-size:.95rem;color:var(--sage);text-decoration:underline;text-underline-offset:.24em}
+.unavailable-language { position:relative; color:var(--sage); cursor:help }
+.unavailable-language small { display:none; position:absolute; right:0; top:100%; z-index:1; background:var(--paper,#faf7f0); padding:.4rem .7rem; white-space:nowrap }
+.unavailable-language:hover small, .unavailable-language:focus small { display:block }
