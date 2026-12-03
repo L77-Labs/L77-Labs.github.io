@@ -96,7 +96,7 @@ try {
         assert.ok(href.startsWith("/repo/"), href);
         if (href.endsWith("/test-tracker.js")) continue;
         await readFile(
-          path.join(out, href.slice(6), href.endsWith("/") ? "index.html" : ""),
+          path.join(out, href.split("#")[0].slice(6), href.split("#")[0].endsWith("/") ? "index.html" : ""),
         );
       }
     }
