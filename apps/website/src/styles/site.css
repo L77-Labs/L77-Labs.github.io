@@ -691,3 +691,5 @@ body > footer.site-footer { flex-shrink:0; margin-top:auto; }
   .journal-entry h2 { font-size:1.05rem;margin-bottom:.35rem; }
   .journal-entry-meta { margin-top:.35rem;font-size:.78rem;gap:.2rem .6rem; }
 }
+.brand-symbol { width:2rem; height:2rem; object-fit:contain; mix-blend-mode:normal; }
+@media(max-width:720px) { .brand-symbol { width:1.5rem; height:1.5rem; } }
