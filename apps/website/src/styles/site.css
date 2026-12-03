@@ -622,3 +622,24 @@ blockquote {
 @media (max-width:720px) {
   .mast nav, .home .mast nav { font-size: .875rem; }
 }
+@media (min-width:1024px) and (min-height:700px) {
+  .home .hero { min-height:clamp(130px,19vh,180px); padding-block:.75rem; }
+  .home .hero img { max-height:100%; width:auto; max-width:70vw; object-fit:contain; }
+  .home .band { padding-block:1rem 1.4rem; }
+  .home .stage img { max-height:clamp(145px,24vh,220px); }
+  .home .lower { padding-block:1.1rem .7rem; }
+  .home .lower > section > p { line-height:1.7; }
+  .home .site-footer { padding-block:1rem; }
+}
+@media (min-width:1024px) and (min-height:700px) {
+  .home .hero { min-height:clamp(140px,20vh,190px); padding-block:1.2rem 1.6rem; }
+  .home .hero h1 { font-size:clamp(2rem,2.5vw,2.9rem); font-weight:500; letter-spacing:.025em; line-height:1.4; }
+  .home .hero > div { transform:none; max-width:60%; }
+  .home .hero img {
+    width:58vw; max-width:900px; height:auto; max-height:100%;
+    opacity:.72; bottom:0; object-fit:contain;
+    mask-image:linear-gradient(to right,transparent,black 22%),linear-gradient(to bottom,transparent,black 20%,black 72%,transparent);
+    mask-composite:intersect;
+  }
+  .home .band { padding-top:.6rem; }
+}
