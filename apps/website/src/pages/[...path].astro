@@ -50,7 +50,7 @@ const trackScript=import.meta.env.PUBLIC_UMAMI_SCRIPT
 const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 ---
 <!doctype html><html lang={loc('zh-CN','en')}><head>
-<meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" type="image/png" href={url('art/lmx-mark-v1.png')}/><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>{section==='questions'?title+' | '+site.name:title===site.name?title:title+' · '+site.name}</title><meta name="description" content={description}/>
 <link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
@@ -59,7 +59,7 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 {trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
-<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/brand-mark.webp')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/lmx-mark-v1.png')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>

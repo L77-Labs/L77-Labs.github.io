@@ -4,10 +4,16 @@ const {en=false}=Astro.props
 ---
 {(site.github || site.email) && <div class="contact-links">
   <span>{en?'Get in touch':'欢迎交流'}</span>
-  {site.github&&<a data-event="github_click" href={site.github}>GitHub <span aria-hidden="true">↗</span></a>}
-  {site.email&&<a data-event="email_click" href={'mailto:'+site.email}>Email <span aria-hidden="true">↗</span></a>}
+  {site.github&&<a data-event="github_click" href={site.github} aria-label="GitHub" title="GitHub">
+    <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.32-3.78-1.32-.51-1.29-1.25-1.63-1.25-1.63-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 .71 1.94 1.22 3.26.72.1-.73.39-1.22.71-1.5-2.49-.28-5.11-1.25-5.11-5.54 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.43.11-2.97 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.97.72.79 1.16 1.79 1.16 3.02 0 4.3-2.63 5.25-5.13 5.53.4.35.76 1.03.76 2.08v3.29c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
+  </a>}
+  {site.email&&<a data-event="email_click" href={'mailto:'+site.email} aria-label={en?'Send email':'发送邮件'} title={site.email}>
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+  </a>}
 </div>}
 <style>
-.contact-links {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.1rem;margin-top:1.25rem}
-a {display:inline-flex;align-items:center;gap:.3rem;min-height:44px;text-decoration:underline;text-underline-offset:.22em}
+.contact-links {display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .55rem;margin-top:1.25rem}
+.contact-links > span {margin-right:.4rem}
+a {display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:6px}
+a:hover {background:#e9ece3;text-decoration:none}
 </style>
