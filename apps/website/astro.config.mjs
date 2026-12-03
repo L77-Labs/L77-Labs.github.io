@@ -8,6 +8,7 @@ export default defineConfig({
     cacheDir: "./.preview-cache/astro",
     vite: {cacheDir:"./.preview-cache/vite"}
   }),
+  build: { inlineStylesheets: "always" },
   trailingSlash: "always",
   integrations: [mdx(), sitemap()],
   devToolbar: { enabled: false },
