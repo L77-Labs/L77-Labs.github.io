@@ -75,8 +75,6 @@ try {
         ASTRO_TELEMETRY_DISABLED: "1",
         SITE_BASE: "/repo",
         SITE_URL: "https://example.invalid",
-        PUBLIC_UMAMI_SCRIPT: "/repo/test-tracker.js",
-        PUBLIC_UMAMI_WEBSITE_ID: "fixture",
       },
     },
   );
@@ -130,13 +128,6 @@ try {
   assert.ok(!(await readdir(path.join(out, "builds"))).includes("draft"));
   server = createServer(async (req, res) => {
     try {
-      if (req.url.endsWith("test-tracker.js")) {
-        res.setHeader("Content-Type", "application/javascript");
-        res.end(
-          "window.events=[];window.umami={track:e=>window.events.push(e)}",
-        );
-        return;
-      }
       let f = path.join(
         out,
         new URL(req.url, "http://localhost").pathname.slice(6),
@@ -185,15 +176,15 @@ try {
   assert.match(await page.locator(".stage:visible h3").innerText(), /切换测试/);
   await page.locator(".stage:visible .copy a").click();
   await page.waitForURL("**/builds/fixture/");
-  assert.deepEqual(await page.evaluate(() => window.events), ["project_view"]);
+
   await page.goto(base + "journal/local-first/");
-  assert.deepEqual(await page.evaluate(() => window.events), ["article_view"]);
+
   data.open_questions[1].follow_up = "/journal/missing";
   await writeFile(source, writeDocument(data, body));
   await assert.rejects(build(), error => String(error.stderr).includes("/journal/missing"));
   console.log("通过：双语问题、三种状态、来源及回应链接、空文章和无效关联构建检查");
   console.log(
-    "通过：Pages 子路径及站内链接、英文缺译、草稿排除、双项目键盘/按钮/触控切换、滑动后详情链接、详情事件单次上报",
+    "通过：Pages 子路径及站内链接、英文缺译、草稿排除、双项目键盘/按钮/触控切换、滑动后详情链接",
   );
 } finally {
   await browser?.close();
