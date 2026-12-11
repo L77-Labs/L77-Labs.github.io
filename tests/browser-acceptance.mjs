@@ -83,11 +83,11 @@ try {
   const page=await zoom.newPage();
   for(const route of routes) {
    await page.goto(base+route);await page.evaluate(()=>document.fonts.ready);
-   const metrics=await page.evaluate(()=>({width:innerWidth,outer:outerWidth,overflow:document.documentElement.scrollWidth>innerWidth+1}));
+   const metrics=await page.evaluate(()=>({width:innerWidth,outer:outerWidth,outerHeight:outerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1}));
    assert.ok(Math.abs(metrics.width*2-metrics.outer)<=2,'Actual Chrome 200% zoom did not activate');
    assert.equal(metrics.overflow,false,`200% zoom overflow ${route}`);
    const session=await zoom.newCDPSession(page);
-   const shot=await session.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true,fromSurface:true});
+   const shot=await session.send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:metrics.outer,height:metrics.outerHeight,scale:1},fromSurface:true});
    await writeFile(path.join(artifacts,`Chrome-200pct-${route.replaceAll('/','_')}.png`),Buffer.from(shot.data,'base64'));
    await session.detach();
    results.push({browser:'Chrome',zoom:'200%',route,metrics});
