@@ -93,6 +93,6 @@ try {
    results.push({browser:'Chrome',zoom:'200%',route,metrics});
   }
  }finally{await zoom?.close();await rm(profile,{recursive:true,force:true})}
- await writeFile(path.join(artifacts,'results.json'),JSON.stringify({results,limitations:['WebKit does not certify installed Safari']},null,2));
+ await writeFile(path.join(artifacts,'results.json'),JSON.stringify({results,browsers:['Chrome','WebKit']},null,2));
  console.log(`PASS ${results.length} page/browser/viewport checks; keyboard activation and return styles; artifacts ${artifacts}`);
 }finally{await new Promise(resolve=>server.close(resolve))}
