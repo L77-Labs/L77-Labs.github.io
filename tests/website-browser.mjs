@@ -62,7 +62,7 @@ try {
     {id:"last", question:"判断是什么？", status:"closed"}
   ];
   data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
-  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs"],related_projects_en:[]});
+  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs","fixture","draft"],related_projects_en:["fixture","draft"]});
   await writeFile(source, writeDocument(data, body));
   await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
   const build = () => exec(
@@ -111,6 +111,13 @@ try {
   assert.match(await html("builds/l77-labs"), /相关文章/);
   assert.ok((await html("journal/source")).includes('href="/repo/builds/l77-labs/"'));
   assert.doesNotMatch(await html("en/builds/l77-labs"), /Related Writing/);
+  const sourceHtml=await html("journal/source");
+  assert.ok(sourceHtml.includes('href="/repo/builds/fixture/"'));
+  assert.ok(!sourceHtml.includes('href="/repo/builds/draft/"'));
+  const englishSource=await html("en/journal/later-thoughts");
+  assert.ok(englishSource.includes("切换测试"));
+  assert.ok(!englishSource.includes('href="/repo/en/builds/fixture/"'));
+  assert.ok(!englishSource.includes('href="/repo/en/builds/draft/"'));
   assert.match(await html("journal"), /2026-04-02/);
   const aggregate = await html("questions");
   for (const value of ["尚待观察？","后来如何？","判断是什么？","思考中","有后续","暂时想清楚了",
@@ -182,6 +189,7 @@ try {
   data.open_questions[1].follow_up = "/journal/missing";
   await writeFile(source, writeDocument(data, body));
   await assert.rejects(build(), error => String(error.stderr).includes("/journal/missing"));
+  console.log("通过：多个项目关联、草稿隐藏、英文项目缺译显示名称及反向聚合");
   console.log("通过：双语问题、三种状态、来源及回应链接、空文章和无效关联构建检查");
   console.log(
     "通过：Pages 子路径及站内链接、英文缺译、草稿排除、双项目键盘/按钮/触控切换、滑动后详情链接",
