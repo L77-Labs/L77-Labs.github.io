@@ -52,6 +52,7 @@ const linkedProjects=article ? (article.data.related_projects??[]).flatMap(proje
  return project&&!project.data.draft?[{project,available:lists.builds.some(p=>p.id===projectId)}]:[]
 }):[]
 const relatedWriting=section==='builds'&&item?lists.journal.filter(p=>p.data.related_projects.includes(item.id)).sort((a,b)=>b.data.date.localeCompare(a.data.date)):[]
+const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 const trackScript=import.meta.env.PUBLIC_UMAMI_SCRIPT
 const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 ---
@@ -62,7 +63,8 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
 <link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}
 <link rel="alternate" type="application/rss+xml" href={url('rss.xml')}/>
-{trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
+{goatEndpoint&&<script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter={goatEndpoint.replace(/\/$/,'')+'/count'} data-goat-tracker></script>}
+{!goatEndpoint&&trackId&&trackScript&&<script is:inline defer src={trackScript} data-website-id={trackId} data-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
 <header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/lmx-mark-v1.png')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
@@ -120,9 +122,20 @@ if(select){
  draw()
 }
 type Tracker={track:(name:string)=>void}
-const track=(event:string)=>(window as Window & {umami?:Tracker}).umami?.track(event)
-document.addEventListener('click',e=>{const node=(e.target as Element).closest<HTMLElement>('a[data-event]');if(node?.dataset.event)track(node.dataset.event)})
-if(document.body.dataset.event){
+type Goat={count:(data:{path:string,event:boolean})=>void}
+const track=(event:string)=>{
+ const goat=(window as Window & {goatcounter?:Goat}).goatcounter
+ if(goat?.count) goat.count({path:event,event:true})
+ else (window as Window & {umami?:Tracker}).umami?.track(event)
+}
+document.querySelectorAll<HTMLElement>('a[data-event]').forEach(node=>{
+ node.setAttribute('data-goatcounter-click',node.dataset.event!)
+ node.setAttribute('data-goatcounter-no-session','1')
+})
+document.addEventListener('click',e=>{
+ if(document.querySelector('[data-goat-tracker]'))return;
+const node=(e.target as Element).closest<HTMLElement>('a[data-event]');if(node?.dataset.event)track(node.dataset.event)})
+if(document.body.dataset.event&&!document.querySelector('[data-goat-tracker]')){
  const send=()=>track(document.body.dataset.event!)
  if((window as Window & {umami?:Tracker}).umami)send()
  else document.querySelector('[data-tracker]')?.addEventListener('load',send,{once:true})
