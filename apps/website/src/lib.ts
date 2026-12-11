@@ -23,10 +23,13 @@ export async function entries(en: boolean) {
   const builds = (await getCollection("builds"))
     .filter(visible)
     .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
+  const allBuilds = await getCollection("builds");
   const articles = await getCollection("journal");
   const seen = new Set<string>();
   const journal = articles.flatMap(article => {
     const data = article.data;
+    for (const project of [...data.related_projects ?? [], ...data.related_projects_en ?? []])
+      if (!allBuilds.some(build => build.id === project)) throw Error("关联项目不存在："+article.id+" → "+project);
     const contentId = data.content_id ?? article.id;
     if (contentId !== article.id) throw Error("文章文件名须与 content_id 相同：" + article.id);
     if (en ? !hasPublicEnglish(data) : data.draft) return [];
@@ -34,7 +37,9 @@ export async function entries(en: boolean) {
     if (seen.has(id)) throw Error("文章网址重复：" + (en ? "en/" : "") + "journal/" + id);
     seen.add(id);
     return [{...article, id, data:{...data, content_id:contentId, englishPublished:hasPublicEnglish(data),
+      updated:en ? data.updatedEn : data.updated,
+      related_projects:en ? data.related_projects_en ?? data.related_projects ?? [] : data.related_projects ?? [],
       date:en ? data.dateEn ?? data.date : data.date}}];
-  }).sort((a,b) => b.data.date.localeCompare(a.data.date));
+  }).sort((a,b) => (b.data.updated ?? b.data.date).localeCompare(a.data.updated ?? a.data.date));
   return { builds, journal };
 }

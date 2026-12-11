@@ -53,11 +53,19 @@ export const schemas = {
     slugZh: slugSchema.optional(),
     slugEn: slugSchema.optional(),
     dateEn: z.string().date().optional(),
+    updated: z.string().date().optional(),
+    updatedEn: z.string().date().optional(),
+    related_projects: z.array(slugSchema).optional(),
+    related_projects_en: z.array(slugSchema).optional(),
     englishPublished: z.boolean().optional(),
     date: z.string().date(),
     open_questions: questions,
     open_questions_en: questions
   }).superRefine((article, ctx) => {
+    for (const [field, start] of [["updated",article.date],["updatedEn",article.dateEn]]) {
+      if (article[field] && (!start || article[field] < start))
+        ctx.addIssue({code:"custom",path:[field],message:"更新日期不能早于首次发布日期，英文更新须先填写英文发布日期"});
+    }
     if (article.englishPublished && !(article.slugEn && article.dateEn && article.titleEn && article.descriptionEn && article.bodyEn.trim()))
       ctx.addIssue({code:"custom", path:["englishPublished"], message:"公开英文版需要英文网址、日期、标题、摘要和正文"});
   }),

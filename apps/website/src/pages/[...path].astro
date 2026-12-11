@@ -46,6 +46,12 @@ const selected=site.featuredSelection===null?lists.builds.filter(b=>b.data.featu
 const recent=lists.journal.slice(0,site.journalCount)
 const siblings=section==='journal'?lists.journal:[]
 const index=siblings.findIndex(p=>p.id===id)
+const allProjects=await import('astro:content').then(module=>module.getCollection('builds'))
+const linkedProjects=article ? (article.data.related_projects??[]).flatMap(projectId=>{
+ const project=allProjects.find(p=>p.id===projectId)
+ return project&&!project.data.draft?[{project,available:lists.builds.some(p=>p.id===projectId)}]:[]
+}):[]
+const relatedWriting=section==='builds'&&item?lists.journal.filter(p=>p.data.related_projects.includes(item.id)).sort((a,b)=>b.data.date.localeCompare(a.data.date)):[]
 const trackScript=import.meta.env.PUBLIC_UMAMI_SCRIPT
 const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 ---
@@ -65,7 +71,7 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
 <section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')}<span aria-hidden="true">&nbsp;↗</span></a></header>
 <Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
-<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{p.data.date.slice(5).replace('-','.')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section id="about"><h2>About <small>/ {loc('关于','Profile')}</small></h2>{en?<p>Notes on AI, engineering, projects, and everyday observations — things I’m making and ideas still taking shape.</p>:<><p>这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。</p><p>平时会折腾 AI、工程和各种比赛，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。</p></>}
+<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{(p.data.updated??p.data.date).slice(5).replace('-','.')} {p.data.updated&&loc('更新','updated')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section id="about"><h2>About <small>/ {loc('关于','Profile')}</small></h2>{en?<p>Notes on AI, engineering, projects, and everyday observations — things I’m making and ideas still taking shape.</p>:<><p>这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。</p><p>平时会折腾 AI、工程和各种比赛，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。</p></>}
 <ContactLinks en={en}/></section></div></>}
 {section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
@@ -75,17 +81,19 @@ const trackId=import.meta.env.PUBLIC_UMAMI_WEBSITE_ID
 {section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
 {section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
 {p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
-<div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.date}>{p.data.date}</time><span>{p.data.category}</span></div></div>
+<div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.updated??p.data.date}>{p.data.updated??p.data.date} {p.data.updated?loc('更新','updated'):loc('发布','published')}</time><span>{p.data.category}</span></div></div>
 </a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
 </section>}
 {item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
   <span aria-hidden="true">←</span>
   {section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}
-</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date:item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
+{linkedProjects.length>0&&<p class="related-projects">{loc('关联项目','Related Project')} · {linkedProjects.map(({project,available})=>available?<a href={link('builds/'+project.id+'/')}>{en?project.data.titleEn:project.data.title}</a>:<span>{project.data.title}</span>)}</p>}
 <div class="prose reading-body">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
 {'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo</a>}
+{relatedWriting.length>0&&<section class="related-writing"><h2>{loc('相关文章','Related Writing')}</h2>{relatedWriting.map(p=><div><time datetime={p.data.date}>{p.data.date}</time><a href={link('journal/'+p.id+'/')}>{name(p.data)}</a>{p.data.updated&&<small>{p.data.updated} {loc('更新','updated')}</small>}</div>)}</section>}
 {section==='journal'&&<QuestionNotes journal={lists.journal} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
 </main>

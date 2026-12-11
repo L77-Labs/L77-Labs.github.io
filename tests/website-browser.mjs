@@ -62,7 +62,7 @@ try {
     {id:"last", question:"判断是什么？", status:"closed"}
   ];
   data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
-  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02"});
+  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs"],related_projects_en:[]});
   await writeFile(source, writeDocument(data, body));
   await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
   const build = () => exec(
@@ -110,6 +110,10 @@ try {
   assert.ok((await html("journal/neutral")).includes("English version not available yet"));
   assert.ok(!(await readdir(path.join(out,"en/journal"))).includes("neutral"));
   assert.ok((await html("en/questions")).includes('href="/repo/en/journal/later-thoughts/"'));
+  assert.match(await html("builds/l77-labs"), /相关文章/);
+  assert.ok((await html("journal/source")).includes('href="/repo/builds/l77-labs/"'));
+  assert.doesNotMatch(await html("en/builds/l77-labs"), /Related Writing/);
+  assert.match(await html("journal"), /2026-04-02/);
   const aggregate = await html("questions");
   for (const value of ["尚待观察？","后来如何？","判断是什么？","思考中","有后续","暂时想清楚了",
     'href="/repo/journal/source/"','href="/repo/journal/local-first/"',data.date])

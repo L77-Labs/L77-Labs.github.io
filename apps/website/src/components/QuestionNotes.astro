@@ -8,7 +8,7 @@ const text = (zh:string, english:string) => en ? english : zh
 const title = (article:CollectionEntry<'journal'>) => en ? article.data.titleEn : article.data.title
 const articleUrl = (id:string) => url((en?'en/':'')+'journal/'+id+'/')
 const lookup = new Map(journal.map(article => [article.data.content_id ?? article.id, article]))
-const questions = journal.flatMap(source => {
+const questions = [...journal].sort((a,b)=>b.data.date.localeCompare(a.data.date)).flatMap(source => {
   const rows = (en ? source.data.open_questions_en : source.data.open_questions) ?? []
   return rows.map(q => {
     const id = q.follow_up?.replace(/^\/journal\//,'').replace(/\/$/,'')

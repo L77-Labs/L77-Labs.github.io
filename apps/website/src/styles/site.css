@@ -693,3 +693,10 @@ body > footer.site-footer { flex-shrink:0; margin-top:auto; }
 }
 .brand-symbol { width:2rem; height:2rem; object-fit:contain; mix-blend-mode:normal; }
 @media(max-width:720px) { .brand-symbol { width:1.5rem; height:1.5rem; } }
+.related-projects { display:flex;flex-wrap:wrap;gap:.4rem .8rem;color:var(--sage);font-size:.9rem;margin-block:1rem; }
+.related-projects a,.related-writing a { text-decoration:underline;text-underline-offset:.2em; }
+.related-writing { margin-block:2rem;border-top:1px solid var(--line);padding-top:1rem; }
+.related-writing h2 { font-size:1.2rem;margin-bottom:1rem; }
+.related-writing > div { display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:.4rem 1rem;border-left:1px solid var(--line);padding:0 0 1.2rem 1rem; }
+.related-writing time,.related-writing small { font-size:.85rem;color:var(--sage); }
+.related-writing small { grid-column:2; }

@@ -20,6 +20,10 @@ export namespace schemas {
         slugZh: z.ZodOptional<z.ZodString>;
         slugEn: z.ZodOptional<z.ZodString>;
         dateEn: z.ZodOptional<z.ZodString>;
+        updated: z.ZodOptional<z.ZodString>;
+        updatedEn: z.ZodOptional<z.ZodString>;
+        related_projects: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+        related_projects_en: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         englishPublished: z.ZodOptional<z.ZodBoolean>;
         date: z.ZodString;
         open_questions: z.ZodDefault<z.ZodEffects<z.ZodArray<z.ZodEffects<z.ZodObject<{
@@ -124,6 +128,10 @@ export namespace schemas {
         slugZh?: string | undefined;
         slugEn?: string | undefined;
         dateEn?: string | undefined;
+        updated?: string | undefined;
+        updatedEn?: string | undefined;
+        related_projects?: string[] | undefined;
+        related_projects_en?: string[] | undefined;
         englishPublished?: boolean | undefined;
     }, {
         title: string;
@@ -143,6 +151,10 @@ export namespace schemas {
         slugZh?: string | undefined;
         slugEn?: string | undefined;
         dateEn?: string | undefined;
+        updated?: string | undefined;
+        updatedEn?: string | undefined;
+        related_projects?: string[] | undefined;
+        related_projects_en?: string[] | undefined;
         englishPublished?: boolean | undefined;
         open_questions?: {
             status: "open" | "evolved" | "closed";
@@ -186,6 +198,10 @@ export namespace schemas {
         slugZh?: string | undefined;
         slugEn?: string | undefined;
         dateEn?: string | undefined;
+        updated?: string | undefined;
+        updatedEn?: string | undefined;
+        related_projects?: string[] | undefined;
+        related_projects_en?: string[] | undefined;
         englishPublished?: boolean | undefined;
     }, {
         title: string;
@@ -205,6 +221,10 @@ export namespace schemas {
         slugZh?: string | undefined;
         slugEn?: string | undefined;
         dateEn?: string | undefined;
+        updated?: string | undefined;
+        updatedEn?: string | undefined;
+        related_projects?: string[] | undefined;
+        related_projects_en?: string[] | undefined;
         englishPublished?: boolean | undefined;
         open_questions?: {
             status: "open" | "evolved" | "closed";
