@@ -122,7 +122,7 @@ if(select){
  draw()
 }
 type Tracker={track:(name:string)=>void}
-type Goat={count:(data:{path:string,event:boolean})=>void}
+type Goat={bind_events?:()=>void;count:(data:{path:string,event:boolean})=>void}
 const track=(event:string)=>{
  const goat=(window as Window & {goatcounter?:Goat}).goatcounter
  if(goat?.count) goat.count({path:event,event:true})
@@ -132,6 +132,9 @@ document.querySelectorAll<HTMLElement>('a[data-event]').forEach(node=>{
  node.setAttribute('data-goatcounter-click',node.dataset.event!)
  node.setAttribute('data-goatcounter-no-session','1')
 })
+const bindGoat=()=>(window as Window & {goatcounter?:Goat}).goatcounter?.bind_events?.()
+bindGoat()
+document.querySelector('[data-goat-tracker]')?.addEventListener('load',bindGoat,{once:true})
 document.addEventListener('click',e=>{
  if(document.querySelector('[data-goat-tracker]'))return;
 const node=(e.target as Element).closest<HTMLElement>('a[data-event]');if(node?.dataset.event)track(node.dataset.event)})
