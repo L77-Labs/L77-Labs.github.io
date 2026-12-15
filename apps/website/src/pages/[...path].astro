@@ -29,8 +29,12 @@ const item=(section==='builds'||section==='journal')?lists[section].find(row=>ro
 const name=(d:{title:string,titleEn:string})=>en?d.titleEn:d.title
 const desc=(d:{description:string,descriptionEn:string})=>en?d.descriptionEn:d.description
 const sectionName={builds:'Builds',journal:'Journal',about:'About',questions:loc('尚未想清楚','Open Questions'),'':'Home'}[section]
-const title=item?(!en && item.data.seoTitle || name(item.data)):section?sectionName:site.name
-const description=section==='questions'?loc('一些仍在思考的问题，以及它们后来如何发生变化。','Questions still in progress, and how those thoughts evolve over time.'):item?(!en && item.data.seoDescription || desc(item.data)):desc(site)
+const title=item?((en ? item.data.seoTitleEn : item.data.seoTitle)?.trim() || name(item.data)):section?sectionName:site.name
+const description=section==='questions'?loc('一些仍在思考的问题，以及它们后来如何发生变化。','Questions still in progress, and how those thoughts evolve over time.'):item?((en ? item.data.seoDescriptionEn : item.data.seoDescription)?.trim() || desc(item.data)):desc(site)
+const brand = site.name.replace(/[.*+?^$()|{}\[\]\\]/g, '\\$&')
+const cleanTitle = title.replace(new RegExp('(?:\\s*[|｜·—–-]\\s*'+brand+')+$','i'), '').trim()
+const pageTitle = cleanTitle.toLowerCase() === site.name.toLowerCase()
+  ? site.name : cleanTitle + (section === 'questions' ? ' | ' : ' · ') + site.name
 const path=[section,id].filter(Boolean).join('/')
 const article=item?.collection==='journal'?item:undefined
 const translated=article?(en?!article.data.draft:hasPublicEnglish(article.data)):!item || Boolean(item.data.titleEn.trim()&&item.data.descriptionEn.trim()&&item.data.bodyEn.trim())
@@ -52,11 +56,36 @@ const linkedProjects=article ? (article.data.related_projects??[]).flatMap(proje
  return project&&!project.data.draft?[{project,available:lists.builds.some(p=>p.id===projectId)}]:[]
 }):[]
 const relatedWriting=section==='builds'&&item?lists.journal.filter(p=>p.data.related_projects.includes(item.id)).sort((a,b)=>b.data.date.localeCompare(a.data.date)):[]
+const absolute = (path:string) => new URL(path, Astro.site).href
+const home = absolute(url())
+const author = {
+  '@type':'Person', '@id':home+'#author', name:site.name,
+  url:home+'#about', sameAs:site.github || undefined
+}
+const website = {'@type':'WebSite', '@id':home+'#website', url:home, name:site.name, author}
+const pageInfo = {url:canonical.href, description, inLanguage:loc('zh-CN','en'), isPartOf:{'@id':website['@id']}}
+const entity = item ? {
+  ...pageInfo, '@type':article ? 'BlogPosting' : 'CreativeWork',
+  name:name(item.data), author, mainEntityOfPage:canonical.href,
+  image:item.data.cover ? absolute(url(item.data.cover)) : undefined,
+  ...(article && {
+    headline:name(article.data), datePublished:article.data.date,
+    dateModified:article.data.updated ?? article.data.date
+  })
+} : section === 'journal' || section === 'builds' ? {
+  '@type':'ItemList', name:sectionName, url:canonical.href,
+  itemListElement:lists[section].map((row,i)=>({
+    '@type':'ListItem', position:i+1, name:name(row.data),
+    url:absolute(link(section+'/'+row.id+'/'))
+  }))
+} : section === 'questions' ? {...pageInfo,'@type':'CollectionPage',name:title} : website
+const jsonLd = JSON.stringify({'@context':'https://schema.org', ...entity}).replace(/</g,'\\u003c')
 const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 ---
 <!doctype html><html lang={loc('zh-CN','en')}><head>
 <link rel="icon" type="image/png" href={url('art/lmx-mark-v1.png')}/><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{section==='questions'?title+' | '+site.name:title===site.name?title:title+' · '+site.name}</title><meta name="description" content={description}/>
+<script is:inline type="application/ld+json" set:html={jsonLd} />
+<title>{pageTitle}</title><meta name="description" content={description}/>
 <link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
 <link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}

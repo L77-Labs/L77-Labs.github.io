@@ -17,6 +17,8 @@ export namespace schemas {
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
         seoDescription: z.ZodDefault<z.ZodString>;
+        seoTitleEn: z.ZodOptional<z.ZodString>;
+        seoDescriptionEn: z.ZodOptional<z.ZodString>;
     } & {
         content_id: z.ZodOptional<z.ZodString>;
         slugZh: z.ZodOptional<z.ZodString>;
@@ -115,6 +117,8 @@ export namespace schemas {
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         date: string;
         open_questions: {
             status: "open" | "evolved" | "closed";
@@ -153,6 +157,8 @@ export namespace schemas {
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         content_id?: string | undefined;
         slugZh?: string | undefined;
         slugEn?: string | undefined;
@@ -189,6 +195,8 @@ export namespace schemas {
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         date: string;
         open_questions: {
             status: "open" | "evolved" | "closed";
@@ -227,6 +235,8 @@ export namespace schemas {
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         content_id?: string | undefined;
         slugZh?: string | undefined;
         slugEn?: string | undefined;
@@ -264,6 +274,8 @@ export namespace schemas {
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
         seoDescription: z.ZodDefault<z.ZodString>;
+        seoTitleEn: z.ZodOptional<z.ZodString>;
+        seoDescriptionEn: z.ZodOptional<z.ZodString>;
     } & {
         status: z.ZodEnum<["Building", "Active", "Open Source", "Archived"]>;
         order: z.ZodNumber;
@@ -285,6 +297,8 @@ export namespace schemas {
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         order: number;
         github: string;
         demo: string;
@@ -305,6 +319,8 @@ export namespace schemas {
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         github?: string | undefined;
         demo?: string | undefined;
     }>;

@@ -62,6 +62,8 @@ try {
     {id:"last", question:"判断是什么？", status:"closed"}
   ];
   data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
+  Object.assign(data, {seoTitle:"中文测试 | L77-Labs",seoTitleEn:"English test",
+    seoDescriptionEn:"English </script> description"});
   Object.assign(data,{tags:["工程","产品"],tagsEn:["Engineering","Product"],cover:"media/folds.svg",coverEn:"media/surface.svg",content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs","fixture","draft"],related_projects_en:["fixture","draft"]});
   await writeFile(source, writeDocument(data, body));
   await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
@@ -109,6 +111,21 @@ try {
   const zh = await html("journal/source"), en = await html("en/journal/later-thoughts");
   assert.ok(zh.includes('hreflang="en" href="https://example.invalid/repo/en/journal/later-thoughts/"'));
   assert.ok(en.includes('hreflang="zh-CN" href="https://example.invalid/repo/journal/source/"'));
+  const metadata = text => JSON.parse(text.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.ok(zh.includes("<title>中文测试 · L77-Labs</title>"));
+  assert.ok(en.includes("<title>English test · L77-Labs</title>"));
+  assert.equal(metadata(en).description,data.seoDescriptionEn);
+  assert.equal(metadata(zh).description,data.description);
+  assert.equal(metadata(zh)['@type'],'BlogPosting');
+  assert.equal(metadata(zh).dateModified,data.updated);
+  assert.equal(metadata(en).datePublished,data.dateEn);
+  assert.equal(metadata(en).image,"https://example.invalid/repo/media/surface.svg");
+  assert.equal(metadata(await html("")).author['@type'],"Person");
+  assert.equal(metadata(await html("builds/l77-labs"))['@type'],"CreativeWork");
+  const list = metadata(await html("en/journal"));
+  assert.equal(list['@type'],"ItemList");
+  assert.ok(list.itemListElement.some(i=>i.url.endsWith('/repo/en/journal/later-thoughts/')));
+  assert.ok(!list.itemListElement.some(i=>i.url.endsWith('/neutral/')));
   assert.ok(en.includes(data.dateEn));
   assert.ok(zh.includes("工程 / 产品") && !zh.includes("Engineering / Product"));
   assert.ok(en.includes("Engineering / Product") && !en.includes("工程 / 产品"));

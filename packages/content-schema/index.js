@@ -32,6 +32,8 @@ const common = z
     featured: z.boolean().default(false),
     seoTitle: extra,
     seoDescription: extra,
+    seoTitleEn: z.string().trim().max(500).optional(),
+    seoDescriptionEn: z.string().trim().max(500).optional(),
   })
   .strict();
 const question = z.object({
