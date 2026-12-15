@@ -13,6 +13,9 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(100);
 export const statuses = ["Building", "Active", "Open Source", "Archived"];
+const coverPath = z
+      .string()
+      .regex(/^(?:media\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|svg))?$/);
 const common = z
   .object({
     title: line,
@@ -22,11 +25,10 @@ const common = z
     bodyEn: z.string().max(500000).default(""),
     category: line,
     tags: z.array(line).max(30).default([]),
+    tagsEn: z.array(line).max(30).optional(),
     draft: z.boolean().default(true),
-    cover: z
-      .string()
-      .regex(/^(?:media\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|svg))?$/)
-      .default(""),
+    cover: coverPath.default(""),
+    coverEn: coverPath.optional(),
     featured: z.boolean().default(false),
     seoTitle: extra,
     seoDescription: extra,

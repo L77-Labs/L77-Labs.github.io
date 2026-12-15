@@ -86,7 +86,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
   <span aria-hidden="true">←</span>
   {section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}
-</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.join(' / ')} · {Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
 {linkedProjects.length>0&&<p class="related-projects">{loc('关联项目','Related Project')} · {linkedProjects.map(({project,available})=>available?<a href={link('builds/'+project.id+'/')}>{en?project.data.titleEn:project.data.title}</a>:<span>{project.data.title}</span>)}</p>}

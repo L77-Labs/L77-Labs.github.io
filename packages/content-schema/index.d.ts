@@ -12,6 +12,8 @@ export namespace schemas {
         tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         draft: z.ZodDefault<z.ZodBoolean>;
         cover: z.ZodDefault<z.ZodString>;
+        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+        coverEn: z.ZodOptional<z.ZodString>;
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
         seoDescription: z.ZodDefault<z.ZodString>;
@@ -108,6 +110,8 @@ export namespace schemas {
         tags: string[];
         draft: boolean;
         cover: string;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
@@ -144,6 +148,8 @@ export namespace schemas {
         tags?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;
@@ -178,6 +184,8 @@ export namespace schemas {
         tags: string[];
         draft: boolean;
         cover: string;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
@@ -214,6 +222,8 @@ export namespace schemas {
         tags?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;
@@ -249,6 +259,8 @@ export namespace schemas {
         tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
         draft: z.ZodDefault<z.ZodBoolean>;
         cover: z.ZodDefault<z.ZodString>;
+        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
+        coverEn: z.ZodOptional<z.ZodString>;
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
         seoDescription: z.ZodDefault<z.ZodString>;
@@ -268,6 +280,8 @@ export namespace schemas {
         tags: string[];
         draft: boolean;
         cover: string;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
@@ -286,6 +300,8 @@ export namespace schemas {
         tags?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
         seoDescription?: string | undefined;

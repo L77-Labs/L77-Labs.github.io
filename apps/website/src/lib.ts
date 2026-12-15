@@ -5,6 +5,10 @@ export const site = settingsSchema.parse(raw);
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 export const url = (path = "") => base + path.replace(/^\//, "");
 export async function entries(en: boolean) {
+  const localized = (data: {cover: string; coverEn?: string; tags: string[]; tagsEn?: string[]}) => ({
+    cover: en ? data.coverEn ?? data.cover : data.cover,
+    tags: en ? data.tagsEn ?? data.tags : data.tags,
+  });
   const visible = (p: {
     data: {
       draft: boolean;
@@ -22,6 +26,7 @@ export async function entries(en: boolean) {
       ));
   const builds = (await getCollection("builds"))
     .filter(visible)
+    .map(p => ({...p, data: {...p.data, ...localized(p.data)}}))
     .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
   const allBuilds = await getCollection("builds");
   const articles = await getCollection("journal");
@@ -36,7 +41,7 @@ export async function entries(en: boolean) {
     const id = (en ? data.slugEn : data.slugZh) ?? contentId;
     if (seen.has(id)) throw Error("文章网址重复：" + (en ? "en/" : "") + "journal/" + id);
     seen.add(id);
-    return [{...article, id, data:{...data, content_id:contentId, englishPublished:hasPublicEnglish(data),
+    return [{...article, id, data:{...data, ...localized(data), content_id:contentId, englishPublished:hasPublicEnglish(data),
       updated:en ? data.updatedEn : data.updated,
       related_projects:en ? data.related_projects_en ?? data.related_projects ?? [] : data.related_projects ?? [],
       date:en ? data.dateEn ?? data.date : data.date}}];

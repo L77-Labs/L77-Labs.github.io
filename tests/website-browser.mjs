@@ -62,7 +62,7 @@ try {
     {id:"last", question:"判断是什么？", status:"closed"}
   ];
   data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
-  Object.assign(data,{content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs","fixture","draft"],related_projects_en:["fixture","draft"]});
+  Object.assign(data,{tags:["工程","产品"],tagsEn:["Engineering","Product"],cover:"media/folds.svg",coverEn:"media/surface.svg",content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs","fixture","draft"],related_projects_en:["fixture","draft"]});
   await writeFile(source, writeDocument(data, body));
   await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
   const build = () => exec(
@@ -80,6 +80,11 @@ try {
   );
   await build();
   const out = path.join(website, "dist");
+  for (const [route, image] of [["journal/source", "folds.svg"], ["en/journal/later-thoughts", "surface.svg"]]) {
+    const html = await readFile(path.join(out,route,"index.html"),"utf8");
+    assert.ok(html.includes('class="cover" src="/repo/media/'+image+'"'));
+    assert.ok(html.includes('property="og:image" content="https://example.invalid/repo/media/'+image+'"'));
+  }
   async function checkLinks(dir) {
     for (const item of await readdir(dir, { withFileTypes: true })) {
       const file = path.join(dir, item.name);
@@ -105,6 +110,8 @@ try {
   assert.ok(zh.includes('hreflang="en" href="https://example.invalid/repo/en/journal/later-thoughts/"'));
   assert.ok(en.includes('hreflang="zh-CN" href="https://example.invalid/repo/journal/source/"'));
   assert.ok(en.includes(data.dateEn));
+  assert.ok(zh.includes("工程 / 产品") && !zh.includes("Engineering / Product"));
+  assert.ok(en.includes("Engineering / Product") && !en.includes("工程 / 产品"));
   assert.ok((await html("journal/neutral")).includes("English version not available yet"));
   assert.ok(!(await readdir(path.join(out,"en/journal"))).includes("neutral"));
   assert.ok((await html("en/questions")).includes('href="/repo/en/journal/later-thoughts/"'));
