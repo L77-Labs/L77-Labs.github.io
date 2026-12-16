@@ -48,3 +48,18 @@ export async function entries(en: boolean) {
   }).sort((a,b) => (b.data.updated ?? b.data.date).localeCompare(a.data.updated ?? a.data.date));
   return { builds, journal };
 }
+
+export function questionNotes(journal: import('astro:content').CollectionEntry<'journal'>[], en:boolean) {
+const lookup = new Map(journal.map(article => [article.data.content_id ?? article.id, article]))
+const questions = [...journal].sort((a,b)=>b.data.date.localeCompare(a.data.date)).flatMap(source => {
+  const rows = (en ? source.data.open_questions_en : source.data.open_questions) ?? []
+  return rows.map(q => {
+    const id = q.follow_up?.replace(/^\/journal\//,'').replace(/\/$/,'')
+    const target = id ? lookup.get(id) : undefined
+    if (id && (!target || target.id === source.id))
+      throw new Error(source.id+' / '+q.id+' ('+(en?'en':'zh')+'): 无效 follow_up '+q.follow_up+'，请选择同语言的其他公开文章')
+    return {q,source,target}
+  })
+})
+return questions
+}

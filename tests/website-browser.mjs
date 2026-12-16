@@ -117,6 +117,13 @@ try {
   assert.equal(metadata(en).description,data.seoDescriptionEn);
   assert.equal(metadata(zh).description,data.description);
   assert.equal(metadata(zh)['@type'],'BlogPosting');
+  assert.equal(metadata(zh).hasPart.length,3);
+  assert.equal(metadata(en).hasPart.length,1);
+  assert.ok(metadata(zh).hasPart.some(q=>q.subjectOf?.url.endsWith('/journal/local-first/')));
+  assert.ok(metadata(await html('journal/local-first')).mentions.some(q=>q.isPartOf?.url===metadata(zh).url));
+  assert.ok(metadata(await html('builds/l77-labs')).mentions.some(w=>w.url===metadata(zh).url));
+  assert.ok(metadata(zh).mentions.some(w=>w.url.endsWith('/builds/l77-labs/')));
+  assert.doesNotMatch(JSON.stringify(metadata(en)),/builds\/(draft|l77-labs)\//);
   assert.equal(metadata(zh).dateModified,data.updated);
   assert.equal(metadata(en).datePublished,data.dateEn);
   assert.equal(metadata(en).image,"https://example.invalid/repo/media/surface.svg");

@@ -1,7 +1,7 @@
 ---
 import {hasPublicEnglish} from "@l77/schema"
 import {getEntry,render} from 'astro:content'
-import {entries, site, url,base} from '../lib'
+import {entries, site, url,base, questionNotes} from '../lib'
 import {renderMarkdown} from '@l77/schema/markdown'
 import QuestionNotes from '../components/QuestionNotes.astro'
 import ContactLinks from '../components/ContactLinks.astro'
@@ -58,14 +58,30 @@ const linkedProjects=article ? (article.data.related_projects??[]).flatMap(proje
 const relatedWriting=section==='builds'&&item?lists.journal.filter(p=>p.data.related_projects.includes(item.id)).sort((a,b)=>b.data.date.localeCompare(a.data.date)):[]
 const absolute = (path:string) => new URL(path, Astro.site).href
 const home = absolute(url())
+const notes = article || section==='questions' ? questionNotes(lists.journal,en) : []
+function workRef(kind:'journal'|'builds', row:{id:string,data:{title:string,titleEn:string}}){
+  const href=absolute(link(kind+'/'+row.id+'/'))
+  return {'@type':kind==='journal'?'BlogPosting':'CreativeWork','@id':href+'#work',url:href,name:name(row.data)}
+}
+const questionRef=({q,source,target}:typeof notes[number])=>({
+  '@type':'Question',name:q.question,isPartOf:workRef('journal',source),
+  subjectOf:target?workRef('journal',target):undefined
+})
+const parts=notes.filter(n=>!article||n.source.id===article.id).map(questionRef)
+const mentions=article ? [
+  ...linkedProjects.filter(p=>p.available).map(p=>workRef('builds',p.project)),
+  ...notes.filter(n=>n.target?.id===article.id).map(questionRef)
+] : relatedWriting.map(row=>workRef('journal',row))
 const author = {
   '@type':'Person', '@id':home+'#author', name:site.name,
   url:home+'#about', sameAs:site.github || undefined
 }
-const website = {'@type':'WebSite', '@id':home+'#website', url:home, name:site.name, author}
-const pageInfo = {url:canonical.href, description, inLanguage:loc('zh-CN','en'), isPartOf:{'@id':website['@id']}}
+const website = {'@type':'WebSite', '@id':home+'#website', url:home, name:site.name, author, publisher:{'@id':author['@id']}}
+const pageInfo = {url:canonical.href, description, inLanguage:loc('zh-CN','en'), isPartOf:website}
 const entity = item ? {
   ...pageInfo, '@type':article ? 'BlogPosting' : 'CreativeWork',
+  '@id':canonical.href+'#work', creator:{'@id':author['@id']},
+  mentions:mentions.length?mentions:undefined, hasPart:parts.length?parts:undefined,
   name:name(item.data), author, mainEntityOfPage:canonical.href,
   image:item.data.cover ? absolute(url(item.data.cover)) : undefined,
   ...(article && {
@@ -78,7 +94,7 @@ const entity = item ? {
     '@type':'ListItem', position:i+1, name:name(row.data),
     url:absolute(link(section+'/'+row.id+'/'))
   }))
-} : section === 'questions' ? {...pageInfo,'@type':'CollectionPage',name:title} : website
+} : section === 'questions' ? {...pageInfo,'@type':'CollectionPage',name:title,hasPart:parts.length?parts:undefined} : website
 const jsonLd = JSON.stringify({'@context':'https://schema.org', ...entity}).replace(/</g,'\\u003c')
 const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 ---
@@ -105,7 +121,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 {section==='journal'&&<a class="feed-link" type="application/rss+xml" href={url('rss.xml')}>{loc('RSS 订阅','RSS feed')}</a>}
 </header>
-{section==='questions'&&<QuestionNotes journal={lists.journal} en={en}/>}
+{section==='questions'&&<QuestionNotes questions={notes} en={en}/>}
 {section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
 {section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
 {p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
@@ -122,7 +138,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 <div class="prose reading-body">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
 {'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo</a>}
 {relatedWriting.length>0&&<section class="related-writing"><h2>{loc('相关文章','Related Writing')}</h2>{relatedWriting.map(p=><div><time datetime={p.data.date}>{p.data.date}</time><a href={link('journal/'+p.id+'/')}>{name(p.data)}</a>{p.data.updated&&<small>{p.data.updated} {loc('更新','updated')}</small>}</div>)}</section>}
-{section==='journal'&&<QuestionNotes journal={lists.journal} articleId={id} en={en}/>}
+{section==='journal'&&<QuestionNotes questions={notes} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
 </main>
 <footer class="shell site-footer"><small>© {new Date().getUTCFullYear()} {site.name}</small></footer>
