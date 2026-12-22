@@ -352,14 +352,6 @@ blockquote {
 .lower p + p {
   margin-top: 0.45rem;
 }
-.feed-link {
-  margin-inline-start: auto;
-  color: var(--sage);
-  font-size: .95rem;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: .24em;
-}
 @media (max-width: 720px) {
   .shell {
     width: 90%;

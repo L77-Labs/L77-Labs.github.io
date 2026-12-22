@@ -105,7 +105,6 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 <link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
 <link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}
-<link rel="alternate" type="application/rss+xml" href={url('rss.xml')}/>
 {goatEndpoint&&<script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter={goatEndpoint.replace(/\/$/,'')+'/count'} data-goat-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
@@ -119,7 +118,6 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 <ContactLinks en={en}/></section></div></>}
 {section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
-{section==='journal'&&<a class="feed-link" type="application/rss+xml" href={url('rss.xml')}>{loc('RSS 订阅','RSS feed')}</a>}
 </header>
 {section==='questions'&&<QuestionNotes questions={notes} en={en}/>}
 {section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
