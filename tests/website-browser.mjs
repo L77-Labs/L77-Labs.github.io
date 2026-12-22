@@ -52,7 +52,7 @@ try {
   const journal = path.join(temp, "content/journal");
   await mkdir(journal,{recursive:true});
   const original = writeDocument({title:"原文章",description:"中文摘要",date:"2026-01-02",
-    category:"测试",draft:false,titleEn:"Original article",descriptionEn:"English summary",bodyEn:"Original body"},"中文正文");
+    category:"Engineering",draft:false,titleEn:"Original article",descriptionEn:"English summary",bodyEn:"Original body"},"中文正文");
   await writeFile(path.join(journal,"local-first.md"),original);
   const {data, body} = readDocument(original);
   const source = path.join(journal, "source.md");

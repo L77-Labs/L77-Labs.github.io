@@ -1,5 +1,6 @@
 export function hasPublicEnglish(data: any): any;
 export const slugSchema: z.ZodString;
+export const journalCategories: readonly ["Thoughts", "Engineering", "Build Log", "Life"];
 export const statuses: string[];
 export namespace schemas {
     let journal: z.ZodEffects<z.ZodObject<{
@@ -8,11 +9,10 @@ export namespace schemas {
         titleEn: z.ZodDefault<z.ZodString>;
         descriptionEn: z.ZodDefault<z.ZodString>;
         bodyEn: z.ZodDefault<z.ZodString>;
-        category: z.ZodString;
         tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         draft: z.ZodDefault<z.ZodBoolean>;
         cover: z.ZodDefault<z.ZodString>;
-        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         coverEn: z.ZodOptional<z.ZodString>;
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
@@ -20,6 +20,7 @@ export namespace schemas {
         seoTitleEn: z.ZodOptional<z.ZodString>;
         seoDescriptionEn: z.ZodOptional<z.ZodString>;
     } & {
+        category: z.ZodEnum<["Thoughts", "Engineering", "Build Log", "Life"]>;
         content_id: z.ZodOptional<z.ZodString>;
         slugZh: z.ZodOptional<z.ZodString>;
         slugEn: z.ZodOptional<z.ZodString>;
@@ -108,17 +109,13 @@ export namespace schemas {
         titleEn: string;
         descriptionEn: string;
         bodyEn: string;
-        category: string;
+        category: "Thoughts" | "Engineering" | "Build Log" | "Life";
         tags: string[];
         draft: boolean;
         cover: string;
-        tagsEn?: string[] | undefined;
-        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
-        seoTitleEn?: string | undefined;
-        seoDescriptionEn?: string | undefined;
         date: string;
         open_questions: {
             status: "open" | "evolved" | "closed";
@@ -132,6 +129,10 @@ export namespace schemas {
             question: string;
             follow_up?: string | null | undefined;
         }[];
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         content_id?: string | undefined;
         slugZh?: string | undefined;
         slugEn?: string | undefined;
@@ -144,15 +145,15 @@ export namespace schemas {
     }, {
         title: string;
         description: string;
-        category: string;
+        category: "Thoughts" | "Engineering" | "Build Log" | "Life";
         date: string;
         titleEn?: string | undefined;
         descriptionEn?: string | undefined;
         bodyEn?: string | undefined;
         tags?: string[] | undefined;
+        tagsEn?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
-        tagsEn?: string[] | undefined;
         coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
@@ -186,17 +187,13 @@ export namespace schemas {
         titleEn: string;
         descriptionEn: string;
         bodyEn: string;
-        category: string;
+        category: "Thoughts" | "Engineering" | "Build Log" | "Life";
         tags: string[];
         draft: boolean;
         cover: string;
-        tagsEn?: string[] | undefined;
-        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
-        seoTitleEn?: string | undefined;
-        seoDescriptionEn?: string | undefined;
         date: string;
         open_questions: {
             status: "open" | "evolved" | "closed";
@@ -210,6 +207,10 @@ export namespace schemas {
             question: string;
             follow_up?: string | null | undefined;
         }[];
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
         content_id?: string | undefined;
         slugZh?: string | undefined;
         slugEn?: string | undefined;
@@ -222,15 +223,15 @@ export namespace schemas {
     }, {
         title: string;
         description: string;
-        category: string;
+        category: "Thoughts" | "Engineering" | "Build Log" | "Life";
         date: string;
         titleEn?: string | undefined;
         descriptionEn?: string | undefined;
         bodyEn?: string | undefined;
         tags?: string[] | undefined;
+        tagsEn?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
-        tagsEn?: string[] | undefined;
         coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
@@ -267,9 +268,9 @@ export namespace schemas {
         bodyEn: z.ZodDefault<z.ZodString>;
         category: z.ZodString;
         tags: z.ZodDefault<z.ZodArray<z.ZodString, "many">>;
+        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         draft: z.ZodDefault<z.ZodBoolean>;
         cover: z.ZodDefault<z.ZodString>;
-        tagsEn: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
         coverEn: z.ZodOptional<z.ZodString>;
         featured: z.ZodDefault<z.ZodBoolean>;
         seoTitle: z.ZodDefault<z.ZodString>;
@@ -292,16 +293,16 @@ export namespace schemas {
         tags: string[];
         draft: boolean;
         cover: string;
-        tagsEn?: string[] | undefined;
-        coverEn?: string | undefined;
         featured: boolean;
         seoTitle: string;
         seoDescription: string;
-        seoTitleEn?: string | undefined;
-        seoDescriptionEn?: string | undefined;
         order: number;
         github: string;
         demo: string;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
     }, {
         title: string;
         description: string;
@@ -312,9 +313,9 @@ export namespace schemas {
         descriptionEn?: string | undefined;
         bodyEn?: string | undefined;
         tags?: string[] | undefined;
+        tagsEn?: string[] | undefined;
         draft?: boolean | undefined;
         cover?: string | undefined;
-        tagsEn?: string[] | undefined;
         coverEn?: string | undefined;
         featured?: boolean | undefined;
         seoTitle?: string | undefined;
@@ -341,7 +342,7 @@ export const settingsSchema: z.ZodEffects<z.ZodObject<{
     email: z.ZodUnion<[z.ZodString, z.ZodLiteral<"">]>;
     english: z.ZodBoolean;
     defaultLanguage: z.ZodEnum<["zh", "en"]>;
-    categories: z.ZodArray<z.ZodString, "many">;
+    categories: z.ZodEffects<z.ZodArray<z.ZodString, "many">, string[], string[]>;
     journalCount: z.ZodNumber;
     featuredCount: z.ZodNumber;
     featuredSelection: z.ZodDefault<z.ZodNullable<z.ZodArray<z.ZodString, "many">>>;

@@ -12,6 +12,7 @@ export const slugSchema = z
   .string()
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(100);
+export const journalCategories = /** @type {const} */ (["Thoughts", "Engineering", "Build Log", "Life"]);
 export const statuses = ["Building", "Active", "Open Source", "Archived"];
 const coverPath = z
       .string()
@@ -53,6 +54,7 @@ const questions = z.array(question).refine(
 ).default([]);
 export const schemas = {
   journal: common.extend({
+    category: z.enum(journalCategories),
     content_id: slugSchema.optional(),
     slugZh: slugSchema.optional(),
     slugEn: slugSchema.optional(),
@@ -97,7 +99,10 @@ export const settingsSchema = z
     email: z.union([z.string().email(), z.literal("")]),
     english: z.boolean(),
     defaultLanguage: z.enum(["zh", "en"]),
-    categories: z.array(line).min(1),
+    categories: z.array(line).min(1).refine(
+      values => values.length === journalCategories.length && values.every((v,i) => v === journalCategories[i]),
+      "文章分类为固定选项"
+    ),
     journalCount: z.number().int().min(3).max(5),
     featuredCount: z.number().int().min(1).max(20),
     featuredSelection: z.array(slugSchema).max(100).nullable().default(null),
