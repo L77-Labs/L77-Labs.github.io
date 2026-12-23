@@ -49,6 +49,25 @@ try {
     path.join(temp, "content/builds/draft.md"),
     project.replace("draft: false", "draft: true"),
   );
+  // Exercise the grid without adding projects to the homepage showcase.
+  const openProject = {
+    title: "项目名称".repeat(10),
+    titleEn: "LongProjectName".repeat(5),
+    description: "用于测试两行摘要的中文项目介绍。".repeat(10),
+    descriptionEn: "A long project description for the two-line summary. ".repeat(6).trim(),
+    cover: "media/folds.svg", coverEn: "media/surface.svg",
+    tags: ["知识", "工具"], tagsEn: ["Knowledge", "LongTag".repeat(10)],
+    bodyEn: "Project details", category: "Web", draft: false, featured: false,
+    status: "Active", order: 2, openSource: true,
+    sourceUrl: "https://codeberg.org/example/project", demo: "https://demo.example.org/",
+  };
+  const buildsDir = path.join(temp, "content/builds");
+  await writeFile(path.join(buildsDir, "open-project.md"), writeDocument(openProject, "项目详情"));
+  await writeFile(path.join(buildsDir, "archive.md"), writeDocument({
+    title: "归档项目", titleEn: "Archived project", category: "Web",
+    description: "项目介绍", descriptionEn: "Summary", bodyEn: "Project details",
+    draft: false, status: "Archived", order: 3, openSource: false,
+  }, "项目详情"));
   const journal = path.join(temp, "content/journal");
   await mkdir(journal,{recursive:true});
   const original = writeDocument({title:"原文章",description:"中文摘要",date:"2026-01-02",
@@ -194,6 +213,9 @@ try {
   const ctx = await browser.newContext({ hasTouch: true }),
     page = await ctx.newPage();
   const base = "http://127.0.0.1:" + server.address().port + "/repo/";
+  await ctx.route("**/*", route =>
+    new URL(route.request().url()).origin === new URL(base).origin ? route.continue() : route.abort(),
+  );
   await page.goto(base);
   const box = page.locator(".showcase");
   await box.focus();
@@ -214,6 +236,59 @@ try {
   assert.match(await page.locator(".stage:visible h3").innerText(), /切换测试/);
   await page.locator(".stage:visible .copy a").click();
   await page.waitForURL("**/builds/fixture/");
+
+  for (const en of [false, true]) {
+    const pathPrefix = (en ? "en/" : "") + "builds/";
+    await page.goto(base + pathPrefix);
+    const cards = page.locator(".project-grid > a.project");
+    const card = id => cards.and(page.locator(`a[href="/repo/${pathPrefix}${id}/"]`));
+    assert.equal(await card("draft").count(), 0);
+    assert.equal(await card("fixture").count(), en ? 0 : 1);
+    assert.equal((await card("archive").locator(".project-status").innerText()).trim(), "Archived");
+    const active = card("open-project");
+    assert.equal(await active.getAttribute("data-event"), "project_click");
+    assert.match(await active.locator(".project-status").innerText(), /^Active\s*·\s*Open Source$/);
+    assert.equal(await active.locator("h2").textContent(), en ? openProject.titleEn : openProject.title);
+    assert.equal(await active.locator("p").textContent(), en ? openProject.descriptionEn : openProject.description);
+    assert.match(await active.locator(".project-tags").innerText(), en ? /Knowledge/ : /知识/);
+    assert.equal(await active.locator("img").getAttribute("src"), "/repo/" + (en ? openProject.coverEn : openProject.cover));
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, expected] of [[1440, 3], [1024, 3], [1023, 2], [640, 2], [639, 1], [375, 1]]) {
+      await page.setViewportSize({ width, height: 900 });
+      const label = pathPrefix + " " + width;
+      const columns = await cards.evaluateAll(nodes =>
+        new Set(nodes.map(node => Math.round(node.getBoundingClientRect().left))).size,
+      );
+      assert.equal(columns, expected, label);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), label + " overflow");
+      assert.ok(await active.evaluate(node => node.scrollWidth <= node.clientWidth + 1), label + " card overflow");
+      assert.ok(await active.locator(".project-cover").evaluate(node => {
+        const cover = node.getBoundingClientRect();
+        const label = node.querySelector(".project-status").getBoundingClientRect();
+        return Math.abs(cover.width * 9 / 16 - cover.height) < 1 &&
+          label.left > cover.left && label.right < cover.right && label.right > cover.right - 24 &&
+          label.top > cover.top && label.top < cover.top + 24 && label.bottom < cover.bottom;
+      }), label + " cover and status");
+      assert.ok(await active.locator("p").evaluate(node => {
+        const height = node.getBoundingClientRect().height;
+        const lineHeight = parseFloat(getComputedStyle(node).lineHeight);
+        return height > lineHeight && height <= 2 * lineHeight + 1 && node.scrollHeight > height;
+      }), label + " summary");
+    }
+    if (en) await active.click();
+    else {
+      await active.focus();
+      await page.keyboard.press("Enter");
+    }
+    await page.waitForURL(base + pathPrefix + "open-project/");
+    const sourceLink = page.locator('a[data-event="source_click"]');
+    assert.equal(await sourceLink.getAttribute("href"), openProject.sourceUrl);
+    assert.match(await sourceLink.innerText(), en ? /Source code/ : /查看源码/);
+    assert.equal(await page.getByRole("link", { name: /Demo/ }).getAttribute("href"), openProject.demo);
+    await page.goto(base + pathPrefix + "archive/");
+    assert.equal(await sourceLink.count(), 0);
+  }
+  console.log("通过：双语项目卡片、响应式列数、长文本、两行摘要、开源标识及独立源码与演示链接");
 
   await page.goto(base + "journal/local-first/");
 

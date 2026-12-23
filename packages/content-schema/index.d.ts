@@ -1,7 +1,7 @@
 export function hasPublicEnglish(data: any): any;
 export const slugSchema: z.ZodString;
 export const journalCategories: readonly ["Thoughts", "Engineering", "Build Log", "Life"];
-export const statuses: string[];
+export const statuses: readonly ["Building", "Active", "Archived"];
 export namespace schemas {
     let journal: z.ZodEffects<z.ZodObject<{
         title: z.ZodString;
@@ -260,7 +260,7 @@ export namespace schemas {
             follow_up?: string | null | undefined;
         }[] | undefined;
     }>;
-    let builds: z.ZodObject<{
+    let builds: z.ZodEffects<z.ZodObject<{
         title: z.ZodString;
         description: z.ZodString;
         titleEn: z.ZodDefault<z.ZodString>;
@@ -278,9 +278,11 @@ export namespace schemas {
         seoTitleEn: z.ZodOptional<z.ZodString>;
         seoDescriptionEn: z.ZodOptional<z.ZodString>;
     } & {
-        status: z.ZodEnum<["Building", "Active", "Open Source", "Archived"]>;
+        status: z.ZodEnum<["Building", "Active", "Archived"]>;
         order: z.ZodNumber;
-        github: z.ZodDefault<z.ZodEffects<z.ZodString, string, string>>;
+        openSource: z.ZodOptional<z.ZodBoolean>;
+        sourceUrl: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>>;
+        github: z.ZodOptional<z.ZodEffects<z.ZodEffects<z.ZodString, string, string>, string, string>>;
         demo: z.ZodDefault<z.ZodEffects<z.ZodString, string, string>>;
     }, "strict", z.ZodTypeAny, {
         title: string;
@@ -289,7 +291,7 @@ export namespace schemas {
         descriptionEn: string;
         bodyEn: string;
         category: string;
-        status: "Building" | "Active" | "Open Source" | "Archived";
+        status: "Building" | "Active" | "Archived";
         tags: string[];
         draft: boolean;
         cover: string;
@@ -297,17 +299,19 @@ export namespace schemas {
         seoTitle: string;
         seoDescription: string;
         order: number;
-        github: string;
         demo: string;
         tagsEn?: string[] | undefined;
         coverEn?: string | undefined;
         seoTitleEn?: string | undefined;
         seoDescriptionEn?: string | undefined;
+        openSource?: boolean | undefined;
+        sourceUrl?: string | undefined;
+        github?: string | undefined;
     }, {
         title: string;
         description: string;
         category: string;
-        status: "Building" | "Active" | "Open Source" | "Archived";
+        status: "Building" | "Active" | "Archived";
         order: number;
         titleEn?: string | undefined;
         descriptionEn?: string | undefined;
@@ -322,6 +326,54 @@ export namespace schemas {
         seoDescription?: string | undefined;
         seoTitleEn?: string | undefined;
         seoDescriptionEn?: string | undefined;
+        openSource?: boolean | undefined;
+        sourceUrl?: string | undefined;
+        github?: string | undefined;
+        demo?: string | undefined;
+    }>, {
+        title: string;
+        description: string;
+        titleEn: string;
+        descriptionEn: string;
+        bodyEn: string;
+        category: string;
+        status: "Building" | "Active" | "Archived";
+        tags: string[];
+        draft: boolean;
+        cover: string;
+        featured: boolean;
+        seoTitle: string;
+        seoDescription: string;
+        order: number;
+        demo: string;
+        tagsEn?: string[] | undefined;
+        coverEn?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
+        openSource?: boolean | undefined;
+        sourceUrl?: string | undefined;
+        github?: string | undefined;
+    }, {
+        title: string;
+        description: string;
+        category: string;
+        status: "Building" | "Active" | "Archived";
+        order: number;
+        titleEn?: string | undefined;
+        descriptionEn?: string | undefined;
+        bodyEn?: string | undefined;
+        tags?: string[] | undefined;
+        tagsEn?: string[] | undefined;
+        draft?: boolean | undefined;
+        cover?: string | undefined;
+        coverEn?: string | undefined;
+        featured?: boolean | undefined;
+        seoTitle?: string | undefined;
+        seoDescription?: string | undefined;
+        seoTitleEn?: string | undefined;
+        seoDescriptionEn?: string | undefined;
+        openSource?: boolean | undefined;
+        sourceUrl?: string | undefined;
         github?: string | undefined;
         demo?: string | undefined;
     }>;

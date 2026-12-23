@@ -13,7 +13,12 @@ export const slugSchema = z
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
   .max(100);
 export const journalCategories = /** @type {const} */ (["Thoughts", "Engineering", "Build Log", "Life"]);
-export const statuses = ["Building", "Active", "Open Source", "Archived"];
+export const statuses = /** @type {const} */ (["Building", "Active", "Archived"]);
+const sourceLink = link.refine(value => {
+  if (!value || !URL.canParse(value)) return true;
+  const url = new URL(value);
+  return !url.username && !url.password && !/\s/.test(value);
+}, "源码地址不能包含登录凭据或空白字符");
 const coverPath = z
       .string()
       .regex(/^(?:media\/[a-zA-Z0-9_-]+\.(?:png|webp|jpg|svg))?$/);
@@ -76,10 +81,19 @@ export const schemas = {
       ctx.addIssue({code:"custom", path:["englishPublished"], message:"公开英文版需要英文网址、日期、标题、摘要和正文"});
   }),
   builds: common.extend({
-    status: z.enum(["Building", "Active", "Open Source", "Archived"]),
+    status: z.enum(statuses),
     order: z.number().int().nonnegative(),
-    github: link.default(""),
+    openSource: z.boolean().optional(),
+    sourceUrl: sourceLink.optional(),
+    github: sourceLink.optional(), // Older entries may have a repository without an explicit license choice.
     demo: link.default(""),
+  }).superRefine((project, ctx) => {
+    if (project.openSource && !project.draft && !project.sourceUrl)
+      ctx.addIssue({code:"custom", path:["sourceUrl"], message:"发布开源项目需要填写源码地址"});
+    if (!project.openSource && project.sourceUrl)
+      ctx.addIssue({code:"custom", path:["sourceUrl"], message:"请先勾选开源或清空源码地址"});
+    if (project.openSource !== undefined && project.github)
+      ctx.addIssue({code:"custom", path:["github"], message:"请使用源码地址替代原项目 GitHub 地址"});
   }),
 };
 export const settingsSchema = z

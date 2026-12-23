@@ -37,6 +37,9 @@ const pageTitle = cleanTitle.toLowerCase() === site.name.toLowerCase()
   ? site.name : cleanTitle + (section === 'questions' ? ' | ' : ' · ') + site.name
 const path=[section,id].filter(Boolean).join('/')
 const article=item?.collection==='journal'?item:undefined
+const project=item?.collection==='builds'?item.data:undefined
+const sourceUrl=project?.openSource ? project.sourceUrl : project?.github
+const projectStatus=(data:{status:string,openSource?:boolean})=>data.status+(data.openSource?' · Open Source':'')
 const translated=article?(en?!article.data.draft:hasPublicEnglish(article.data)):!item || Boolean(item.data.titleEn.trim()&&item.data.descriptionEn.trim()&&item.data.bodyEn.trim())
 const otherSlug=article&&((en?article.data.slugZh:article.data.slugEn)??article.data.content_id??id)
 const alt=url((en?'':'en/')+(article?'journal/'+otherSlug:translated?path:section)+(section?'/':''))
@@ -120,7 +123,22 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 </header>
 {section==='questions'&&<QuestionNotes questions={notes} en={en}/>}
-{section==='builds'&&<div class:list={['grid',lists.builds.length===1&&'single-project']}>{lists.builds.map(p=><a class="project" data-event="project_click" href={link('builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><small>{p.data.status} · {p.data.category}</small><h2>{name(p.data)}</h2><p>{desc(p.data)}</p></a>)}{!lists.builds.length&&loc('暂无公开项目。','No public projects yet.')}</div>}
+{section==='builds'&&<div class="project-grid">
+  {lists.builds.map(({id,data})=>
+    <a class="project" data-event="project_click" href={link('builds/'+id+'/')}>
+      <div class="project-cover">
+        <img src={url(data.cover||'media/folds.svg')} alt="" width="640" height="360" loading="lazy"/>
+        <span class="project-status" lang="en" data-status={data.status}>{projectStatus(data)}</span>
+      </div>
+      <div class="project-copy">
+        <h2>{name(data)}</h2>
+        <p>{desc(data)}</p>
+        {data.tags.length>0&&<small class="project-tags">{data.tags.join(' · ')}</small>}
+      </div>
+    </a>
+  )}
+  {!lists.builds.length&&<p>{loc('暂无公开项目。','No public projects yet.')}</p>}
+</div>}
 {section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
 {p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
 <div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.updated??p.data.date}>{p.data.updated??p.data.date} {p.data.updated?loc('更新','updated'):loc('发布','published')}</time><span>{p.data.category}</span></div></div>
@@ -129,12 +147,15 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
   <span aria-hidden="true">←</span>
   {section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}
-</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):item.data.status}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):projectStatus(item.data)}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
 {linkedProjects.length>0&&<p class="related-projects">{loc('关联项目','Related Project')} · {linkedProjects.map(({project,available})=>available?<a href={link('builds/'+project.id+'/')}>{en?project.data.titleEn:project.data.title}</a>:<span>{project.data.title}</span>)}</p>}
 <div class="prose reading-body">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
-{'github' in item.data&&item.data.github&&<a data-event="github_click" href={item.data.github}>GitHub</a>} {'demo' in item.data&&item.data.demo&&<a data-event="project_click" href={item.data.demo}>Demo</a>}
+{(sourceUrl||project?.demo)&&<div class="project-links">
+  {sourceUrl&&<a data-event="source_click" href={sourceUrl}>{loc('查看源码','Source code')}</a>}
+  {project?.demo&&<a data-event="project_click" href={project.demo}>Demo</a>}
+</div>}
 {relatedWriting.length>0&&<section class="related-writing"><h2>{loc('相关文章','Related Writing')}</h2>{relatedWriting.map(p=><div><time datetime={p.data.date}>{p.data.date}</time><a href={link('journal/'+p.id+'/')}>{name(p.data)}</a>{p.data.updated&&<small>{p.data.updated} {loc('更新','updated')}</small>}</div>)}</section>}
 {section==='journal'&&<QuestionNotes questions={notes} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
