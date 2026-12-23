@@ -51,6 +51,8 @@ const headings=rendered?.headings||renderedMarkdown?.headings||[]
 const Content=rendered?.Content
 const selected=site.featuredSelection===null?lists.builds.filter(b=>b.data.featured):site.featuredSelection.flatMap((slug:string)=>lists.builds.filter(b=>b.id===slug))
 const recent=lists.journal.slice(0,site.journalCount)
+const about=loc(site.about,site.aboutEn).trim().split(/\r?\n(?:[ \t]*\r?\n)+/).filter(Boolean)
+const categories=[...new Set(lists.journal.map(p=>p.data.category))]
 const siblings=section==='journal'?lists.journal:[]
 const index=siblings.findIndex(p=>p.id===id)
 const allProjects=await import('astro:content').then(module=>module.getCollection('builds'))
@@ -111,15 +113,16 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {goatEndpoint&&<script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter={goatEndpoint.replace(/\/$/,'')+'/count'} data-goat-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
-<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/lmx-mark-v1.png')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/lmx-mark-v1.png')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':section==='questions'&&n==='journal'?'location':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
 <section class="band"><header class="sectionhead"><h2>Builds <small>/ {loc('正在创造','Selected work')}</small></h2><a href={link('builds/')}>{loc('全部项目','All projects')}<span aria-hidden="true">&nbsp;↗</span></a></header>
 <Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
-<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{(p.data.updated??p.data.date).slice(5).replace('-','.')} {p.data.updated&&loc('更新','updated')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section id="about"><h2>About <small>/ {loc('关于','Profile')}</small></h2>{en?<p>Notes on AI, engineering, projects, and everyday observations — things I’m making and ideas still taking shape.</p>:<><p>这里是我记录一些正在做的事、遇到的问题，以及还在慢慢形成的想法的地方。</p><p>平时会折腾 AI、工程和各种比赛，也喜欢探索新的工具与方法。偶尔记录一些技术之外的观察，以及生活中的思考。</p></>}
+<div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{(p.data.updated??p.data.date).slice(5).replace('-','.')} {p.data.updated&&loc('更新','updated')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section><h2 id="about" tabindex="-1">About <small>/ {loc('关于','Profile')}</small></h2>{about.map(paragraph=><p>{paragraph}</p>)}
 <ContactLinks en={en}/></section></div></>}
 {section&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
+{section==='questions'&&<a class="questions-link" href={link('journal/')}>{loc('返回文章列表','Back to Journal')}</a>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
 </header>
 {section==='questions'&&<QuestionNotes questions={notes} en={en}/>}
@@ -139,14 +142,16 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
   )}
   {!lists.builds.length&&<p>{loc('暂无公开项目。','No public projects yet.')}</p>}
 </div>}
-{section==='journal'&&<><label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{[...new Set(lists.journal.map(p=>p.data.category))].map(c=><option>{c}</option>)}</select></label>{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
+{section==='journal'&&<>{categories.length>1&&<label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{categories.map(c=><option>{c}</option>)}</select></label>}{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
 {p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
 <div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.updated??p.data.date}>{p.data.updated??p.data.date} {p.data.updated?loc('更新','updated'):loc('发布','published')}</time><span>{p.data.category}</span></div></div>
 </a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
 </section>}
-{item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}>
+{item&&<article class="detail reading"><a class="back-link" href={link(section+'/')}
+  data-questions={article?link('questions/'):undefined}
+  data-questions-label={article?loc('返回问题列表','Back to Open Questions'):undefined}>
   <span aria-hidden="true">←</span>
-  {section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}
+  <span>{section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}</span>
 </a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):projectStatus(item.data)}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
@@ -163,23 +168,50 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 <footer class="shell site-footer"><small>© {new Date().getUTCFullYear()} {site.name}</small></footer>
 <script>
 document.querySelector<HTMLElement>('[data-language]')?.addEventListener('click',e=>sessionStorage.setItem('language',(e.currentTarget as HTMLElement).dataset.language!))
-const select=document.querySelector<HTMLSelectElement>('#category')
-if(select){
+// A fixed marker survives suppressed referrers. The destination always comes from this page.
+const returnLink=document.querySelector<HTMLAnchorElement>('.back-link[data-questions]')
+if(returnLink){
+ const from=document.referrer?new URL(document.referrer):null
+ if(new URLSearchParams(location.search).get('from')==='questions' ||
+    (from?.origin===location.origin && from.pathname===returnLink.dataset.questions)){
+  returnLink.href=returnLink.dataset.questions!
+  returnLink.querySelector('span:last-child')!.textContent=returnLink.dataset.questionsLabel!
+ }else if(from?.origin===location.origin && from.pathname===returnLink.pathname){
+  const target=new URL(returnLink.href)
+  for(const key of ['category','page']){
+   const value=from.searchParams.get(key)
+   if(value)target.searchParams.set(key,value)
+  }
+  returnLink.href=target.href
+ }
+}
+const pager=document.querySelector<HTMLElement>('.pager')
+if(pager){
+ const select=document.querySelector<HTMLSelectElement>('#category')
  const rows=Array.from(document.querySelectorAll<HTMLElement>('[data-category]'))
- let page=0
- function draw(){
+ const current=new URL(location.href)
+ const category=current.searchParams.get('category')
+ if(select)select.value=Array.from(select.options).find(o=>o.value===category)?.value??''
+ let page=Math.max(0,Math.trunc(Number(current.searchParams.get('page'))||1)-1)
+ const draw=()=>{
   const filtered=rows.filter(r=>!select?.value||r.dataset.category===select.value)
+  const pages=Math.ceil(filtered.length/10)
+  page=Math.min(page,Math.max(0,pages-1))
   rows.forEach(r=>r.hidden=true)
   filtered.slice(page*10,(page+1)*10).forEach(r=>r.hidden=false)
-  const pager=document.querySelector<HTMLElement>('.pager')!
-  pager.hidden=filtered.length<=10
-  pager.querySelector('output')!.textContent=(page+1)+' / '+Math.ceil(filtered.length/10)
+  pager.hidden=pages<=1
+  pager.querySelector('output')!.textContent=(page+1)+' / '+pages
   pager.querySelector<HTMLButtonElement>('#back')!.disabled=page===0
-  pager.querySelector<HTMLButtonElement>('#forward')!.disabled=(page+1)*10>=filtered.length
+  pager.querySelector<HTMLButtonElement>('#forward')!.disabled=page+1>=pages
+  if(select?.value)current.searchParams.set('category',select.value)
+  else current.searchParams.delete('category')
+  if(page)current.searchParams.set('page',String(page+1))
+  else current.searchParams.delete('page')
+  if(current.href!==location.href)history.replaceState(history.state,'',current)
  }
- select.onchange=()=>{page=0;draw()}
- document.querySelector('#back')!.addEventListener('click',()=>{page--;draw()})
- document.querySelector('#forward')!.addEventListener('click',()=>{page++;draw()})
+ if(select)select.onchange=()=>{page=0;draw()}
+ pager.querySelector('#back')!.addEventListener('click',()=>{page--;draw()})
+ pager.querySelector('#forward')!.addEventListener('click',()=>{page++;draw()})
  draw()
 }
 type Goat={bind_events?:()=>void}

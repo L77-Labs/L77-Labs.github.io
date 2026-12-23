@@ -6,7 +6,7 @@ interface Props { questions: ReturnType<typeof import('../lib').questionNotes>; 
 const {questions, en, articleId} = Astro.props
 const text = (zh:string, english:string) => en ? english : zh
 const title = (article:CollectionEntry<'journal'>) => en ? article.data.titleEn : article.data.title
-const articleUrl = (id:string) => url((en?'en/':'')+'journal/'+id+'/')
+const articleUrl = (id:string) => url((en?'en/':'')+'journal/'+id+'/') + (articleId?'':'?from=questions')
 const own = articleId ? questions.filter(note => note.source.id===articleId) : questions
 const responses = articleId ? questions.filter(note => note.target?.id===articleId) : []
 const labels = {open:text('思考中','Open'), evolved:text('有后续','Evolved'), closed:text('暂时想清楚了','Closed')}

@@ -38,6 +38,12 @@ try {
   );
   await symlink(path.resolve("node_modules"), path.join(temp, "node_modules"));
   await cp("content", path.join(temp, "content"), { recursive: true });
+  const sitePath = path.join(temp, "content/site.json");
+  const site = JSON.parse(await readFile(sitePath, "utf8"));
+  await writeFile(sitePath, JSON.stringify({
+    ...site, about: "第一段\n换行\n\n第二段", aboutEn: "About this site.",
+    cooperation: "联系我", cooperationEn: "Contact me", github: "https://github.com/example",
+  }));
   const project = await readFile("content/builds/l77-labs.md", "utf8");
   await writeFile(
     path.join(temp, "content/builds/fixture.md"),
@@ -70,6 +76,13 @@ try {
   }, "项目详情"));
   const journal = path.join(temp, "content/journal");
   await mkdir(journal,{recursive:true});
+  // Keep the English list single-category even when the real content changes.
+  for (const file of await readdir(journal)) {
+    if (!file.endsWith(".md")) continue;
+    const filename = path.join(journal, file);
+    const {data,body} = readDocument(await readFile(filename, "utf8"));
+    await writeFile(filename, writeDocument({...data, category:"Engineering"}, body));
+  }
   const original = writeDocument({title:"原文章",description:"中文摘要",date:"2026-01-02",
     category:"Engineering",draft:false,titleEn:"Original article",descriptionEn:"English summary",bodyEn:"Original body"},"中文正文");
   await writeFile(path.join(journal,"local-first.md"),original);
@@ -80,12 +93,22 @@ try {
     {id:"next", question:"后来如何？", status:"evolved", follow_up:"/journal/local-first"},
     {id:"last", question:"判断是什么？", status:"closed"}
   ];
-  data.open_questions_en = [{id:"first", question:"What changed?", status:"open"}];
+  await writeFile(path.join(journal, "response.md"), writeDocument({
+    ...readDocument(original).data, content_id:"response", draft:true, englishPublished:true,
+    slugEn:"new-answer", dateEn:"2026-02-03", titleEn:"A new answer",
+  }, ""));
+  data.open_questions_en = [{id:"first", question:"What changed?", status:"evolved", follow_up:"/journal/response"}];
   Object.assign(data, {seoTitle:"中文测试 | L77-Labs",seoTitleEn:"English test",
     seoDescriptionEn:"English </script> description"});
   Object.assign(data,{tags:["工程","产品"],tagsEn:["Engineering","Product"],cover:"media/folds.svg",coverEn:"media/surface.svg",content_id:"source",slugZh:"source",slugEn:"later-thoughts",englishPublished:true,dateEn:"2026-02-02",updated:"2026-04-02",related_projects:["l77-labs","fixture","draft"],related_projects_en:["fixture","draft"]});
   await writeFile(source, writeDocument(data, body));
   await writeFile(path.join(journal, "neutral.md"), writeDocument({...readDocument(original).data,content_id:"neutral",englishPublished:false},"中文正文"));
+  for (let i = 0; i < 11; i++) {
+    const id = "life-" + i;
+    await writeFile(path.join(journal, id + ".md"), writeDocument({
+      ...readDocument(original).data, content_id:id, category:"Life", englishPublished:false,
+    }, "中文正文"));
+  }
   const build = () => exec(
     process.execPath,
     [path.resolve("apps/website/node_modules/astro/astro.js"), "build"],
@@ -119,9 +142,8 @@ try {
       )) {
         assert.ok(href.startsWith("/repo/"), href);
         if (href.endsWith("/test-tracker.js")) continue;
-        await readFile(
-          path.join(out, href.split("#")[0].slice(6), href.split("#")[0].endsWith("/") ? "index.html" : ""),
-        );
+        const pathname = href.split(/[?#]/, 1)[0];
+        await readFile(path.join(out, pathname.slice(6), pathname.endsWith("/") ? "index.html" : ""));
       }
     }
   }
@@ -157,7 +179,7 @@ try {
   assert.ok(en.includes("Engineering / Product") && !en.includes("工程 / 产品"));
   assert.ok((await html("journal/neutral")).includes("English version not available yet"));
   assert.ok(!(await readdir(path.join(out,"en/journal"))).includes("neutral"));
-  assert.ok((await html("en/questions")).includes('href="/repo/en/journal/later-thoughts/"'));
+  assert.ok((await html("en/questions")).includes('href="/repo/en/journal/later-thoughts/?from=questions"'));
   assert.match(await html("builds/l77-labs"), /相关文章/);
   assert.ok((await html("journal/source")).includes('href="/repo/builds/l77-labs/"'));
   assert.doesNotMatch(await html("en/builds/l77-labs"), /Related Writing/);
@@ -171,12 +193,14 @@ try {
   assert.match(await html("journal"), /2026-04-02/);
   const aggregate = await html("questions");
   for (const value of ["尚待观察？","后来如何？","判断是什么？","思考中","有后续","暂时想清楚了",
-    'href="/repo/journal/source/"','href="/repo/journal/local-first/"',data.date])
+    'href="/repo/journal/source/?from=questions"','href="/repo/journal/local-first/?from=questions"',data.date])
     assert.ok(aggregate.includes(value), value);
   assert.doesNotMatch(aggregate, /What changed/);
   assert.match(await html("en/questions"), /What changed/);
   assert.doesNotMatch(await html("en/questions"), /尚待观察/);
   assert.match(await html("journal/source"), /我还没有想清楚的问题/);
+  assert.ok(zh.includes('href="/repo/journal/local-first/"'));
+  assert.doesNotMatch(zh, /\?from=questions/);
   assert.match(await html("journal/local-first"), /这篇文章回应了此前的问题/);
   assert.doesNotMatch(await html("journal/neutral"), /我还没有想清楚的问题/);
   assert.doesNotMatch(await html("en/journal/local-first"), /Earlier questions this article revisits/);
@@ -185,11 +209,9 @@ try {
   assert.ok(!(await readdir(path.join(out, "builds"))).includes("draft"));
   server = createServer(async (req, res) => {
     try {
-      let f = path.join(
-        out,
-        new URL(req.url, "http://localhost").pathname.slice(6),
-      );
-      if (req.url.endsWith("/")) f = path.join(f, "index.html");
+      const pathname = new URL(req.url, "http://localhost").pathname;
+      if (pathname.endsWith("/questions/")) res.setHeader("Referrer-Policy", "no-referrer");
+      const f = path.join(out, pathname.slice(6), pathname.endsWith("/") ? "index.html" : "");
       res.setHeader(
         "Content-Type",
         {
@@ -290,7 +312,72 @@ try {
   }
   console.log("通过：双语项目卡片、响应式列数、长文本、两行摘要、开源标识及独立源码与演示链接");
 
-  await page.goto(base + "journal/local-first/");
+  await page.goto(base + "en/");
+  assert.equal(await page.locator(".stage").count(), 1);
+  assert.equal(await box.getAttribute("tabindex"), null);
+  assert.ok(await page.locator(".stage a").first().evaluate(a => a.dispatchEvent(
+    new KeyboardEvent("keydown", { key:"ArrowRight", bubbles:true, cancelable:true }),
+  )));
+  assert.equal(await page.locator("#about + p").innerText(), "About this site.");
+  assert.equal(await page.locator(".contact-links > span").innerText(), "Contact me");
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({width, height:900});
+    let journalLink;
+    for (const route of ["", "journal/", "journal/source/", "questions/", "en/journal/later-thoughts/"]) {
+      await page.goto(base + route);
+      const label = width + " " + route;
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), label + " overflow");
+      const rect = await page.locator(".mast nav > a").nth(1).boundingBox();
+      assert.ok(rect.height >= 44 && rect.width >= 44, label + " hit area");
+      journalLink ??= rect;
+      assert.ok(Math.abs(journalLink.x - rect.x) < 1 && Math.abs(journalLink.y - rect.y) < 1,
+        label + " nav shifted " + JSON.stringify([journalLink,rect]));
+      if (route.endsWith("source/") || route.endsWith("later-thoughts/")) {
+        assert.equal(await page.locator("article > img.cover").evaluate(img => getComputedStyle(img).objectFit), "contain");
+      }
+    }
+  }
+  await page.goto(base);
+  assert.deepEqual(await page.locator("#about ~ p").allInnerTexts(), ["第一段\n换行", "第二段"]);
+  assert.equal(await page.locator(".contact-links > span").innerText(), "联系我");
+  await page.locator('.mast a[href$="#about"]').click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "about");
+  assert.equal(await page.locator("#about:target").evaluate(el => getComputedStyle(el, "::before").borderLeftWidth), "2px");
+  console.log("通过：首页设置文案、关于定位反馈、单项目键盘、跨页导航稳定、双语文章封面完整显示");
+
+  for (const prefix of ["", "en/"]) {
+    await page.goto(base + prefix + "journal/");
+    assert.equal(await page.locator("#category").count(), prefix ? 0 : 1);
+    await page.locator(".questions-link").click();
+    await page.waitForURL(base + prefix + "questions/");
+    assert.equal(await page.locator('.mast a[aria-current="location"]').innerText(), "Journal");
+    for (const slug of (prefix ? ["later-thoughts", "new-answer"] : ["source", "local-first"])) {
+      const article = prefix + "journal/" + slug + "/";
+      await page.locator('.notes a[href$="/' + article + '?from=questions"]').first().click();
+      await page.waitForURL(base + article + "?from=questions");
+      assert.equal(await page.evaluate(() => document.referrer), "");
+      assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://example.invalid/repo/" + article);
+      assert.match(await page.locator(".back-link").innerText(), prefix ? /Back to Open Questions/ : /返回问题列表/);
+      await page.locator(".back-link").click();
+      await page.waitForURL(base + prefix + "questions/");
+    }
+    await page.locator(".questions-link").click();
+    await page.waitForURL(base + prefix + "journal/");
+  }
+  await page.goto(base + "journal/source/?from=https://example.invalid/");
+  assert.equal(await page.locator(".back-link").getAttribute("href"), "/repo/journal/");
+  await page.goto(base + "journal/");
+  await page.selectOption("#category", "Life");
+  assert.equal(await page.locator(".journal-entry:visible").count(), 10);
+  await page.locator("#forward").click();
+  assert.equal(await page.locator(".journal-entry:visible").count(), 1);
+  const filteredUrl = page.url();
+  await page.locator(".journal-entry:visible").click();
+  await page.locator(".back-link").click();
+  await page.waitForURL(filteredUrl);
+  assert.equal(await page.locator("#category").inputValue(), "Life");
+  assert.equal(await page.locator(".pager output").innerText(), "2 / 2");
+  console.log("通过：问题列表双语导航和原路返回、单一分类隐藏、分类和页码记忆");
 
   data.open_questions[1].follow_up = "/journal/missing";
   await writeFile(source, writeDocument(data, body));
