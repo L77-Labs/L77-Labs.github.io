@@ -1,35 +1,318 @@
 ---
-import type {CollectionEntry} from 'astro:content'
-import {url,site} from '../lib'
-interface Props {projects:CollectionEntry<'builds'>[];en:boolean}
-const {projects,en}=Astro.props
-const active=Math.max(0,projects.findIndex(p=>p.id===site.defaultBuild))
----
-{projects.length?<div class="showcase" role="group" tabindex={projects.length>1?0:undefined} aria-label={en?'Featured projects':'精选项目'} data-active={active}>
-{projects.map((p,i)=><div class="stage" hidden={i!==active}><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}><img src={url(p.data.cover||'media/folds.svg')} alt={en?p.data.titleEn:p.data.title}/></a><div class="copy"><span class="pill">{p.data.status}</span><h3>{en?p.data.titleEn:p.data.title}</h3><p>{en?p.data.descriptionEn:p.data.description}</p><a data-event="project_click" href={url((en?'en/':'')+'builds/'+p.id+'/')}>{en?'Explore project':'查看项目'}</a></div></div>)}
-{projects.length>1&&<><div class="controls"><output aria-live="polite">{active+1} / {projects.length}</output><button data-step="-1" aria-label={en?'Previous project':'上一个项目'}>←</button><button data-step="1" aria-label={en?'Next project':'下一个项目'}>→</button></div><div class="thumbs">{projects.map((p,i)=><button data-index={i} hidden={i===active}><img src={url(p.data.cover||'media/folds.svg')} alt=""/><span><strong>{en?p.data.titleEn:p.data.title}</strong><small>{en?p.data.descriptionEn:p.data.description}</small></span></button>)}</div></>}
-</div>:<p>{en?'No featured projects yet.':'暂无精选项目。'}</p>}
-<script>
-const box=document.querySelector<HTMLElement>('.showcase[tabindex]')
-if(box){
- const stages=Array.from(box.querySelectorAll<HTMLElement>('.stage'))
- let active=Number(box.dataset.active)
- function show(n:number){
-  active=(n+stages.length)%stages.length
-  stages.forEach((row,i)=>row.hidden=i!==active)
-  box!.querySelectorAll<HTMLButtonElement>('[data-index]').forEach((b,i)=>{
-   if(i===active && b===document.activeElement)box!.focus()
-   b.hidden=i===active
-  })
-  const out=box!.querySelector('output');if(out)out.textContent=(active+1)+' / '+stages.length
- }
- box.querySelectorAll<HTMLElement>('[data-step],[data-index]').forEach(b=>b.onclick=()=>show(b.dataset.index===undefined?active+Number(b.dataset.step):Number(b.dataset.index)))
- box.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(active+(e.key==='ArrowLeft'?-1:1))}}
- let start:number|undefined, startY=0,swiped=false
- box.ondragstart=e=>e.preventDefault()
- box.onpointerdown=e=>{start=e.clientX;startY=e.clientY;swiped=false}
- box.onpointercancel=()=>{start=undefined}
- box.onpointerup=e=>{if(start!==undefined&&Math.abs(e.clientX-start)>50&&Math.abs(e.clientX-start)>Math.abs(e.clientY-startY)){swiped=true;show(active+(e.clientX<start?1:-1))}start=undefined}
- box.addEventListener('click',e=>{if(swiped){e.preventDefault();e.stopImmediatePropagation();swiped=false}},true)
+import type { CollectionEntry } from 'astro:content'
+import { site, url } from '../lib'
+
+interface Props {
+  projects: CollectionEntry<'builds'>[]
+  en: boolean
 }
+
+const { projects, en } = Astro.props
+const count = projects.length
+const active = Math.max(0, projects.findIndex(p => p.id === site.defaultBuild))
+const cards = projects.map(({ id, data }, i) => {
+  const title = en ? data.titleEn : data.title
+  const offset = (i - active + count) % count
+  const place = i === active ? 'mid'
+    : count === 2 ? (i < active ? 'left' : 'right')
+    : offset === 1 ? 'right' : offset === count - 1 ? 'left' : undefined
+  return {
+    title, place, status: data.status,
+    cover: url(data.cover || 'media/folds.svg'),
+    href: url((en ? 'en/' : '') + 'builds/' + id + '/'),
+    description: en ? data.descriptionEn : data.description,
+    label: en ? `Show ${title}, ${i + 1} of ${count}` : `展示${title}，第 ${i + 1} 项，共 ${count} 项`,
+  }
+})
+---
+{count === 0 ? <p>{en ? 'No featured projects yet.' : '暂无精选项目。'}</p> : (
+  <div class="showcase" data-count={count} data-active={active} role="group"
+    aria-label={en ? 'Featured projects' : '精选项目'}
+    aria-roledescription={count > 1 ? (en ? 'carousel' : '轮播') : undefined}
+    tabindex={count > 1 ? 0 : undefined}>
+    <div class="showcase-track">
+      {cards.map(card => (
+        <article class="stage" data-place={card.place}>
+          <img src={card.cover} alt="" draggable="false" loading={card.place ? 'eager' : 'lazy'} />
+          <div class="copy">
+            <div class="caption">
+              <h3><a href={card.href} data-event="project_click" draggable="false">{card.title}</a></h3>
+              <span class="state" lang="en" data-status={card.status}>{card.status}</span>
+            </div>
+            <p>{card.description}</p>
+          </div>
+          {count > 1 && <button type="button" hidden aria-label={card.label}></button>}
+        </article>
+      ))}
+    </div>
+    {count > 1 && (
+      <div class="showcase-steps" role="group" aria-label={en ? 'Select a project' : '切换项目'}>
+        {cards.map((card, i) => (
+          <button type="button" data-index={i} aria-label={card.label} aria-pressed={i === active}></button>
+        ))}
+      </div>
+    )}
+  </div>
+)}
+
+<script>
+  for (const box of document.querySelectorAll<HTMLElement>('.showcase[tabindex]')) {
+    const track = box.querySelector<HTMLElement>('.showcase-track')!
+    const steps = Array.from(box.querySelectorAll<HTMLButtonElement>('[data-index]'))
+    const cards = Array.from(track.querySelectorAll<HTMLElement>('.stage'), stage => ({
+      stage,
+      link: stage.querySelector('a')!,
+      copy: stage.querySelector<HTMLElement>('.copy')!,
+      button: stage.querySelector('button')!,
+    }))
+    const count = cards.length
+    let active = Number(box.dataset.active)
+    function show(index: number) {
+      active = (index + count) % count
+      box.dataset.active = String(active)
+      cards.forEach(({ stage, copy, button }, i) => {
+        const offset = (i - active + count) % count
+        if (i === active) stage.dataset.place = 'mid'
+        else if (count === 2) stage.dataset.place = i < active ? 'left' : 'right'
+        else if (offset === 1) stage.dataset.place = 'right'
+        else if (offset === count - 1) stage.dataset.place = 'left'
+        else delete stage.dataset.place
+        copy.inert = i !== active
+        button.hidden = i === active
+        steps[i].setAttribute('aria-pressed', String(i === active))
+      })
+    }
+
+    show(active)
+    cards.forEach(({ button, link }, i) => {
+      button.onclick = () => {
+        show(i)
+        link.focus({ preventScroll: true })
+      }
+      steps[i].onclick = () => show(i)
+    })
+    box.onkeydown = event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      event.preventDefault()
+      show(active + (event.key === 'ArrowLeft' ? -1 : 1))
+      const target = steps.includes(event.target as HTMLButtonElement) ? steps[active] : cards[active].link
+      target.focus({ preventScroll: true })
+    }
+
+    let start: PointerEvent | undefined
+    let swiped = false
+    track.onpointerdown = event => {
+      if (!event.isPrimary || event.button !== 0) return
+      start = event
+      swiped = false
+    }
+    track.onpointercancel = () => { start = undefined }
+    window.addEventListener('pointerup', event => {
+      if (!start || event.pointerId !== start.pointerId) return
+      const dx = event.clientX - start.clientX
+      const dy = event.clientY - start.clientY
+      start = undefined
+      if (Math.abs(dx) > 38 && Math.abs(dx) > 1.35 * Math.abs(dy)) {
+        swiped = true
+        show(active + (dx < 0 ? 1 : -1))
+      }
+    })
+    // A swipe can synthesize a click on the project that just came forward.
+    track.addEventListener('click', event => {
+      if (swiped && event.detail) {
+        event.preventDefault()
+        event.stopPropagation()
+        swiped = false
+      }
+    }, true)
+  }
 </script>
+
+<style>
+  .showcase {
+    min-width: 0;
+    isolation: isolate;
+  }
+  .showcase-track {
+    --rise: clamp(23px, 3vh, 35px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-bottom: var(--rise);
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+  }
+  .stage {
+    --x: 0%;
+    grid-area: 1 / 1;
+    width: 38%;
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 13px;
+    background: #fffdf9;
+    color: #1e2c25;
+    box-shadow: 0 1px 4px #403c2810;
+    transform: translate(var(--x), var(--rise)) scale(.95);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px #354c341a;
+    pointer-events: none;
+  }
+  .stage:not([data-place]) { display: none; }
+  .stage[data-place="mid"] {
+    z-index: 1;
+    transform: translate(var(--x), 0) scale(1);
+    box-shadow: 0 5px 10px -4px #282b191a, 0 14px 35px -12px #24381c3b;
+  }
+  .stage[data-place="left"] { --x: -84%; }
+  .stage[data-place="right"] { --x: 84%; }
+
+  /* With two projects keep their left/right order as the selected card rises. */
+  .showcase[data-count="2"] .stage { width: 55%; }
+  .showcase[data-count="2"] .stage:first-child { --x: -42%; }
+  .showcase[data-count="2"] .stage:last-child { --x: 42%; }
+  .showcase[data-count="1"] .stage { width: 55%; }
+  .showcase[data-count="1"] .showcase-track { padding-bottom: 0; }
+  .stage img {
+    display: block;
+    width: 100%;
+    height: clamp(105px, 15.6vh, 186px);
+    object-fit: cover;
+    background: #ecefe1;
+    pointer-events: none;
+  }
+  .copy { padding: 14px clamp(16px, 1.45vw, 24px) 17px; }
+  .caption {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h3 {
+    font-size: clamp(20px, 1.61vw, 27px);
+    font-weight: 600;
+    line-height: 1.28;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: .42em;
+    color: #506650;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .state::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #577e55;
+  }
+  .state[data-status="Building"]::before { background: #b18a4e; }
+  .state[data-status="Archived"]::before { background: #8c8378; }
+  .copy p {
+    color: #48584e;
+    margin-top: 7px;
+    font-size: clamp(14px, 1.035vw, 16px);
+    line-height: 1.64;
+    height: 3.28em;
+    max-width: 22em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .stage a::after, .stage button {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 0;
+    padding: 0;
+    border-radius: 13px;
+  }
+  .stage a:hover { text-decoration: underline 1px #97a28d; text-underline-offset: .18em; }
+  .stage a:focus-visible { outline: none; }
+  .stage a:focus-visible::after, .stage button:focus-visible {
+    outline: 3px solid #4c684a;
+    outline-offset: -4px;
+  }
+  .showcase-steps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1px;
+    margin-bottom: -6px;
+  }
+  .showcase-steps button {
+    display: grid;
+    place-items: center;
+    flex: 0 1 42px;
+    min-width: 24px;
+    height: 31px;
+    border: 0;
+    padding: 0;
+  }
+  .showcase-steps button::before {
+    content: "";
+    width: 64%;
+    height: 3px;
+    border-radius: 2px;
+    background: #cfd4c8;
+  }
+  .showcase-steps button[aria-pressed="true"]::before { width: 86%; background: #566f56; }
+  @media (scripting: none) {
+    .showcase-steps { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .stage, .copy { transition: transform .42s cubic-bezier(.22,.75,.22,1), box-shadow .42s, padding .42s, opacity .25s; }
+    .showcase-steps button::before { transition: background-color .22s, width .22s; }
+  }
+  @media (hover: hover) {
+    .stage:not([data-place="mid"]):hover { --rise: calc(clamp(23px, 3vh, 35px) - 5px); }
+    .showcase-steps button:hover::before { background: #83967a; }
+  }
+  @media (min-width: 821px) and (max-width: 1160px) {
+    .copy { padding: 12px 14px 14px; }
+  }
+  @media (min-width: 821px) {
+    .stage[data-place="left"] .copy { padding-right: 17.5%; }
+    .stage[data-place="right"] .copy { padding-left: 17.5%; }
+  }
+  @media (min-width: 821px) and (max-height: 825px) {
+    .copy { padding-block: 11px 13px; }
+    .copy p { margin-top: 5px; }
+    .stage img { height: max(93px, 13.7vh); }
+  }
+  @media (max-width: 820px) {
+    .showcase-track { --rise: 17px; }
+    .stage { width: 83%; border-radius: 11px; }
+    .stage[data-place="left"] { --x: -14.25%; }
+    .stage[data-place="right"] { --x: 14.25%; }
+    .stage:not([data-place="mid"]) { transform: translate(var(--x), 17px) scale(.92); }
+    .showcase[data-count="1"] .stage { width: 100%; }
+    .showcase[data-count="2"] .stage { width: 88%; }
+    .showcase[data-count="2"] .stage:first-child { --x: -10.8%; }
+    .showcase[data-count="2"] .stage:last-child { --x: 10.8%; }
+    .showcase[data-count="2"] .stage[data-place="mid"]:first-child { --x: -6.8%; }
+    .showcase[data-count="2"] .stage[data-place="mid"]:last-child { --x: 6.8%; }
+    .stage img { height: clamp(116px, 35vw, 220px); }
+    .copy { padding-inline: 16px; }
+    .stage:not([data-place="mid"]) .copy { opacity: 0; }
+    .copy p { font-size: 14px; }
+    .state { font-size: 12px; }
+    .showcase-steps { margin-top: -9px; }
+    .showcase-steps button { height: 42px; flex-basis: 44px; }
+  }
+</style>
