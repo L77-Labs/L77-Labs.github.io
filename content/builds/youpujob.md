@@ -1,6 +1,6 @@
 ---
 category: AI
-featured: false
+featured: true
 draft: false
 title: 求职有谱
 description: 从筛选岗位到准备投递，让 AI 接手求职中的重复工作。
@@ -11,7 +11,7 @@ tags:
 cover: media/youpujob-cover.webp
 seoTitle: ''
 seoDescription: ''
-status: Building
+status: Active
 order: 3
 demo: ''
 ---
