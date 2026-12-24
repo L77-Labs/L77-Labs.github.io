@@ -6,6 +6,7 @@ import {renderMarkdown} from '@l77/schema/markdown'
 import QuestionNotes from '../components/QuestionNotes.astro'
 import ContactLinks from '../components/ContactLinks.astro'
 import Showcase from '../components/Showcase.astro'
+import ReadingImage from '../components/ReadingImage.astro'
 import '../styles/site.css'
 import '@l77/schema/reading.css'
 export async function getStaticPaths(){
@@ -152,7 +153,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
   data-questions-label={article?loc('返回问题列表','Back to Open Questions'):undefined}>
   <span aria-hidden="true">←</span>
   <span>{section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}</span>
-</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):projectStatus(item.data)}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{desc(item.data)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
+</a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):projectStatus(item.data)}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{en ? desc(item.data) : desc(item.data).split(/(?<=[，、。！？])/u).map(part=><span>{part}</span>)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
 {item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
 {linkedProjects.length>0&&<p class="related-projects">{loc('关联项目','Related Project')} · {linkedProjects.map(({project,available})=>available?<a href={link('builds/'+project.id+'/')}>{en?project.data.titleEn:project.data.title}</a>:<span>{project.data.title}</span>)}</p>}
@@ -165,6 +166,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 {section==='journal'&&<QuestionNotes questions={notes} articleId={id} en={en}/>}
 {section==='journal'&&<nav class="adjacent">{[siblings[index-1],siblings[index+1]].map((p,i)=>p&&<a href={link('journal/'+p.id+'/')}><small>{i?loc('下一篇','Next article'):loc('上一篇','Previous article')}</small>{name(p.data)}</a>)}</nav>}</article>}
 </main>
+{item&&<ReadingImage en={en} mediaBase={url('media/')} />}
 <footer class="shell site-footer"><small>© {new Date().getUTCFullYear()} {site.name}</small></footer>
 <script>
 document.querySelector<HTMLElement>('[data-language]')?.addEventListener('click',e=>sessionStorage.setItem('language',(e.currentTarget as HTMLElement).dataset.language!))

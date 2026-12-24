@@ -86,7 +86,26 @@ try {
   const original = writeDocument({title:"原文章",description:"中文摘要",date:"2026-01-02",
     category:"Engineering",draft:false,titleEn:"Original article",descriptionEn:"English summary",bodyEn:"Original body"},"中文正文");
   await writeFile(path.join(journal,"local-first.md"),original);
-  const {data, body} = readDocument(original);
+  const {data} = readDocument(original);
+  const body = `## 项目记录
+
+中文正文
+
+## 本周统计
+
+| 时间 | 新增项目 | 更新项目 |
+| --- | --- | --- |
+| 周一 | 10 | 5 |
+
+## 项目截图
+
+[![折页示意图](/media/folds.svg)](../../media/folds.svg)
+
+*项目界面使用演示数据。*
+
+## 相关资料
+
+[![查看另一张图](/media/folds.svg)](../../media/surface.svg)`;
   const source = path.join(journal, "source.md");
   data.open_questions = [
     {id:"first", question:"尚待观察？", status:"open"},
@@ -335,8 +354,33 @@ try {
       if (route.endsWith("source/") || route.endsWith("later-thoughts/")) {
         assert.equal(await page.locator("article > img.cover").evaluate(img => getComputedStyle(img).objectFit), "contain");
       }
+      if (route === "journal/source/") {
+        const prose = page.locator(".reading-body");
+        assert.deepEqual(await prose.locator("table thead th").allInnerTexts(), ["时间", "新增项目", "更新项目"]);
+        assert.deepEqual(await prose.locator("table tbody tr > *").allInnerTexts(), ["周一", "10", "5"]);
+        const toc = page.locator("article details");
+        if (!await toc.evaluate(el => el.open)) await toc.locator("summary").click();
+        assert.equal(await toc.getByRole("link").count(), 4);
+        await toc.getByRole("link", { name: "项目截图" }).click();
+        assert.equal(await prose.locator("h2:target").innerText(), "项目截图");
+
+        const figure = prose.locator("figure").filter({ has: page.getByAltText("折页示意图") });
+        assert.deepEqual(await figure.locator("figcaption").allInnerTexts(), ["项目界面使用演示数据。"]);
+        const trigger = figure.locator("a");
+        assert.equal(await trigger.evaluate(link => link.href), base + "media/folds.svg");
+        await trigger.locator("img").click();
+        const dialog = page.getByRole("dialog");
+        assert.ok(await dialog.isVisible(), label + " image preview");
+        assert.equal(await dialog.locator("img").evaluate(img => img.src), base + "media/folds.svg");
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.ok(await trigger.evaluate(link => document.activeElement === link), label + " focus restored");
+        await prose.getByAltText("查看另一张图").click();
+        assert.equal(page.url(), base + "media/surface.svg");
+      }
     }
   }
+  console.log("通过：文章表格、目录定位、图注、配图放大、Esc 关闭和焦点恢复、不同目标图片链接");
   await page.goto(base);
   assert.deepEqual(await page.locator("#about ~ p").allInnerTexts(), ["第一段\n换行", "第二段"]);
   assert.equal(await page.locator(".contact-links > span").innerText(), "联系我");

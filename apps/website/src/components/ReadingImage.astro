@@ -1,0 +1,73 @@
+---
+interface Props { en: boolean; mediaBase: string }
+const {en, mediaBase} = Astro.props
+---
+<dialog id="reading-image" data-media={mediaBase} aria-label={en ? 'Image viewer' : '查看大图'}>
+  <div class="actions">
+    <button type="button" data-size="fit">{en ? 'Fit' : '全图'}</button>
+    <button type="button" data-size="read">{en ? 'Zoom' : '放大'}</button>
+    <button type="button" data-size="actual">{en ? 'Original' : '原图'}</button>
+    <button type="button" autofocus>{en ? 'Close' : '关闭'}</button>
+  </div>
+  <div class="frame" tabindex="0" role="region" aria-label={en ? 'Scroll image' : '滚动查看图片'}><img alt="" /></div>
+</dialog>
+<style>
+  :global(html:has(#reading-image[open])) { overflow: hidden; }
+  dialog {
+    width: 96vw; height: 94vh; height: 94dvh; max-width: none; max-height: none;
+    margin: auto; padding: 0; border: 0; border-radius: 10px;
+    background: var(--paper); color: var(--ink);
+  }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+  dialog::backdrop { background: rgb(23 32 28 / 78%); }
+  .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+  button {
+    min-height: 44px; padding: .4rem .65rem; border-radius: 6px;
+    color: inherit; background: transparent; border: 1px solid var(--line);
+    font: inherit; cursor: pointer;
+  }
+  button:last-child { margin-left: auto; }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .frame { display: flex; overflow: auto; overscroll-behavior: contain; }
+  img { display: block; flex: none; margin: auto; max-width: none; cursor: zoom-out; }
+  [data-mode="fit"] img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+  [data-mode="read"] img { width: var(--read-width); }
+</style>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('#reading-image')
+  if (dialog?.showModal) {
+    const image = dialog.querySelector('img')!
+    const frame = dialog.querySelector<HTMLElement>('.frame')!
+    const sizes = dialog.querySelectorAll<HTMLButtonElement>('button[data-size]')
+    const media = new URL(dialog.dataset.media!, location.href)
+    function resize(mode: string) {
+      dialog!.dataset.mode = mode
+      sizes.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.size === mode)))
+      frame.scrollTo((frame.scrollWidth - frame.clientWidth) / 2, 0)
+    }
+    sizes.forEach(button => button.onclick = () => resize(button.dataset.size!))
+    image.onclick = () => resize(dialog.dataset.mode === 'fit' ? 'actual' : 'fit')
+    dialog.querySelector<HTMLButtonElement>('button[autofocus]')!.onclick = () => dialog.close()
+    dialog.onclick = event => { if (event.target === dialog) dialog.close() }
+    // Preserve unrelated image links, new tabs and the original URL without JS.
+    for (const source of document.querySelectorAll<HTMLImageElement>('.reading-body a > img:only-child')) {
+      const link = source.closest('a')!
+      if (link.href !== source.src || !source.src.startsWith(media.href) ||
+          link.textContent?.trim() || link.hasAttribute('download') || link.target) continue
+      link.setAttribute('aria-haspopup', 'dialog')
+      link.addEventListener('click', event => {
+        if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+            event.altKey || event.shiftKey || !source.naturalWidth) return
+        event.preventDefault()
+        image.alt = source.alt
+        image.src = source.src
+        dialog.showModal()
+        const width = Math.round(source.naturalWidth * .6)
+        image.style.setProperty('--read-width', width + 'px')
+        sizes[1].hidden = width <= frame.clientWidth
+        resize(!sizes[1].hidden && matchMedia('(max-width: 680px)').matches ? 'read' : 'fit')
+        dialog.addEventListener('close', () => link.focus({ preventScroll: true }), { once: true })
+      })
+    }
+  }
+</script>

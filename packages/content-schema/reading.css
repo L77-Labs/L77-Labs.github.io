@@ -59,3 +59,73 @@
 .detail.reading > .cover { display: block; margin-block: 1.1rem; }
 .detail.reading > details { margin-block: 1rem; }
 .detail.reading .reading-body { margin-block: 1.2em; }
+
+.reading .reading-lead,
+.reading .reading-body p:first-child { text-wrap: balance; }
+.reading-lead > span { display: inline-block; max-width: 100%; }
+.detail.reading > details summary {
+  cursor: pointer;
+  line-height: 1.65;
+  padding-block: .55rem;
+}
+.detail.reading > details a {
+  display: block;
+  min-height: 44px;
+  padding: .6rem 1rem;
+  line-height: 1.55;
+  border-inline-start: 2px solid var(--line, #d9dcd1);
+}
+.detail.reading > details a:is(:hover, :focus-visible) {
+  border-color: var(--sage, #667962);
+}
+.reading-body figure { margin: 1.4em 0; }
+.reading-body figure > a:only-of-type { display: block; }
+.reading-body figure img { display: block; margin: auto; border-radius: 6px; }
+.reading-body figure a[aria-haspopup="dialog"] { cursor: zoom-in; }
+.reading-body figcaption,
+.reading-body hr ~ .reading-note > em {
+  color: #526356;
+  font: 400 clamp(.8125rem, .75rem + .2vw, .9rem)/1.6 system-ui, sans-serif;
+  display: block;
+  text-wrap: balance;
+}
+.reading-body figcaption { margin-top: .65rem; text-align: center; }
+.reading-body hr {
+  border: 0;
+  border-top: 1px solid var(--line, #d9dcd1);
+  margin-block: 1.9em;
+}
+.reading .reading-body hr ~ .reading-link { margin: 0; }
+.reading-body hr ~ .reading-link a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+}
+.reading-body .reading-table {
+  margin: 1.5em 0;
+  overflow-x: auto;
+}
+.reading-body .reading-table table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 clamp(.875rem, 3.8vw, 1rem)/1.6 system-ui, sans-serif;
+  background: #fffefa;
+  overflow-wrap: normal;
+}
+.reading-table :is(th, td) {
+  padding: .85em 1em;
+  text-align: start;
+  border: 1px solid #c7d0c2;
+  text-wrap: pretty;
+}
+.reading-table thead { background: #e7ede3; }
+.reading-table tbody tr > :first-child { font-weight: 600; background: #f7f8f2; }
+@media (max-width: 680px) {
+  .reading-table :is(th, td) {
+    padding: .7em .48em;
+    text-wrap: balance;
+  }
+  .reading-table tr > :first-child { min-width: 7.15em; }
+}

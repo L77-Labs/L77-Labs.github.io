@@ -73,3 +73,25 @@ test("开源项目可暂存草稿，发布时必须提供有效的公开源码�
     }).success, false);
   }
 });
+
+test("正文图注保留站点前缀和转义，普通段落、链接和文末强调保持独立", async () => {
+  const { renderMarkdown } = await import("../packages/content-schema/markdown.js");
+  const { html, headings } = renderMarkdown([
+    "## 配图",
+    "[![示例](/media/image.png)](../../media/image.png)",
+    "*示例 <script> 与 [原文](https://example.org/)*",
+    "正文 ![行内配图](/media/inline.png)",
+    "![独立配图](/media/other.png)",
+    "*第一处* 和 *第二处*",
+    "请看 [文档](https://example.org/)",
+    "## 再读",
+  ].join("\n\n"), "/repo/");
+  assert.equal((html.match(/<figure>/g) || []).length, 2);
+  assert.equal((html.match(/<figcaption>/g) || []).length, 1);
+  assert.ok(html.includes('src="/repo/media/image.png"'));
+  assert.ok(html.includes('<figcaption>示例 &lt;script&gt; 与 <a href="https://example.org/">原文</a></figcaption>'));
+  assert.ok(html.includes('<p>正文 <img src="/repo/media/inline.png"'));
+  assert.ok(html.includes("<p><em>第一处</em> 和 <em>第二处</em></p>"));
+  assert.ok(html.includes('<p>请看 <a href="https://example.org/">文档</a></p>'));
+  assert.deepEqual(headings.map(h => h.slug), ["配图", "再读"]);
+});
