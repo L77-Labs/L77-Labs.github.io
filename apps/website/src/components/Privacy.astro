@@ -1,0 +1,63 @@
+---
+import {site} from '../lib'
+interface Props { en: boolean; title: string }
+const {en,title}=Astro.props
+---
+<article class="detail reading">
+  <p class="meta">{en?'Last updated':'最近更新'} · <time datetime="2026-12-26">2026-12-26</time></p>
+  <h1 class="reading-title">{title}</h1>
+  <div class="prose reading-body">
+    {en ? <>
+      <h2>Scope</h2>
+      <p>This policy covers {site.name} and L77 Labs Analytics, the site administrator’s local analytics dashboard. Visitors can read the site without signing in or granting access to a Google account.</p>
+
+      <h2>Site visits and analytics</h2>
+      <p>GitHub Pages hosts the site and logs visitor IP addresses for security. GoatCounter measures page views, referrals and clicks on links to GitHub, project demos and email. The email click count does not include message content.</p>
+      <p>GoatCounter processes IP addresses and browser information to distinguish visits. It does not store visitor IP addresses or use cookies or browser storage to track visitors. The site uses no advertising cookies. When visitors switch languages, the browser remembers their choice in session storage until the tab closes.</p>
+
+      <h2>Google Search Console data</h2>
+      <p>The administrator connects L77 Labs Analytics to Google Search Console through OAuth. Google’s read-only permission covers Search Console properties the account can access. The dashboard requests reports only for l77-labs.github.io.</p>
+      <p>Reports include search queries, pages, impressions, clicks, click-through rates and average positions. The administrator uses these data only to understand how readers find the site and to improve its content and visibility in search results.</p>
+
+      <h2>Data storage and security</h2>
+      <p>The dashboard runs on the administrator’s computer, accepts only local connections and requires sign-in to view reports. It communicates with Google over HTTPS. OAuth credentials stay on that computer and are excluded from the public repository and website deployment.</p>
+      <p>The dashboard stores a refresh token locally until it is replaced or deleted. It keeps reports in memory and reuses them for up to five minutes for Search Console and one minute for GoatCounter. After that, the next request replaces the cached result. Stopping the local service clears the cache.</p>
+
+      <h2>Data sharing and third-party services</h2>
+      <p>L77 Labs Analytics does not publish, sell or share Google user data with third parties. It does not use these data for advertising, profiling or training AI or machine learning models. Its use of Google API data follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including applicable Limited Use requirements.</p>
+      <p>For details on how the hosting and analytics providers process and retain visitor data, see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a> and <a href="https://www.goatcounter.com/help/privacy">GoatCounter’s privacy notes</a>.</p>
+
+      <h2>Revoking access and deleting data</h2>
+      <p>The account holder can revoke access at any time in <a href="https://myaccount.google.com/connections">Google Account connections</a>. Revocation does not automatically delete local files. The account holder can request deletion of the saved token and cached reports using the email below. Local deletion leaves the original reports in Search Console intact.</p>
+
+      <h2>Policy updates and contact</h2>
+      <p>Changes to site features or data practices may lead to updates here. The date above shows the latest revision. Before using Google user data for a new purpose, the administrator will notify the account holder and request consent again.</p>
+    </> : <>
+      <h2>适用范围</h2>
+      <p>本政策适用于 {site.name} 及其本地统计后台 L77 Labs Analytics。访客无需登录或授权 Google 账号即可阅读本站内容。</p>
+
+      <h2>网站访问与统计</h2>
+      <p>本站由 GitHub Pages 托管。出于安全需要，GitHub 会记录访客的 IP 地址。本站使用 GoatCounter 统计页面访问量、访问来源，以及 GitHub、项目演示和邮件等链接的点击次数。邮件链接的点击统计不包含邮件正文。</p>
+      <p>GoatCounter 会处理 IP 地址和浏览器信息以区分访问，但不保存访客的 IP 地址，也不使用 Cookie 或浏览器存储追踪访客。本站不使用广告 Cookie。切换语言时，浏览器会在当前标签页的会话存储中记住语言偏好，关闭标签页后清除。</p>
+
+      <h2>Google 搜索数据</h2>
+      <p>站点管理员通过 OAuth 授权 L77 Labs Analytics 读取 Google Search Console 数据。Google 授予的只读权限涵盖该账号有权查看的站点，后台仅请求 l77-labs.github.io 的搜索报告。</p>
+      <p>报告包括搜索词、页面、展示次数、点击次数、点击率和平均排名。管理员仅用这些数据了解读者如何找到本站，并改进网站内容和搜索展示。</p>
+
+      <h2>数据存储与安全</h2>
+      <p>统计后台运行在管理员的电脑上，仅接受本机连接。管理员须登录后台才能查看报告。后台通过 HTTPS 与 Google 通信。OAuth 凭证保存在本机，不提交至公开代码仓库，也不随网站部署。</p>
+      <p>刷新令牌保存在本机，直至被替换或删除。后台仅在内存中缓存统计报告。搜索报告在五分钟内可重复使用，GoatCounter 报告为一分钟。超过相应时限后，下次查询会更新缓存。关闭后台服务会清空缓存。</p>
+
+      <h2>数据共享与第三方服务</h2>
+      <p>L77 Labs Analytics 不会公开、出售或向第三方分享 Google 用户数据，也不会将其用于广告、用户画像或训练人工智能及机器学习模型。后台对 Google API 数据的使用遵循 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服务用户数据政策</a>，包括适用的有限使用要求。</p>
+      <p>有关托管和统计服务如何处理及保留访客数据，详见 <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub 隐私声明</a>和 <a href="https://www.goatcounter.com/help/privacy">GoatCounter 隐私说明</a>。</p>
+
+      <h2>撤销授权与删除数据</h2>
+      <p>授权人可随时在 <a href="https://myaccount.google.com/connections">Google 账号关联设置</a>中撤销访问权限。撤销授权不会自动删除本地文件。授权人可通过下方邮箱申请删除本地保存的令牌和缓存报告。本地删除操作不会影响 Google Search Console 中的原始报告。</p>
+
+      <h2>政策更新与联系方式</h2>
+      <p>本站会根据功能和数据处理方式的变化更新本政策，并在页首标明最近更新日期。如需将 Google 用户数据用于新的目的，管理员会事先通知授权人并重新征得同意。</p>
+    </>}
+    {site.email&&<p>{en?'For privacy questions or deletion requests, email ':'如有隐私问题或希望申请删除数据，请联系 '}<a href={'mailto:'+site.email}>{site.email}</a>{en?'.':'。'}</p>}
+  </div>
+</article>
