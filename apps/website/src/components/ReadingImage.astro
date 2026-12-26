@@ -62,7 +62,8 @@ const {en, mediaBase} = Astro.props
         image.alt = source.alt
         image.src = source.src
         dialog.showModal()
-        const width = Math.round(source.naturalWidth * .6)
+        // A srcset candidate's naturalWidth is density-adjusted.
+        const width = Math.round((Number(source.getAttribute('width')) || source.naturalWidth) * .6)
         image.style.setProperty('--read-width', width + 'px')
         sizes[1].hidden = width <= frame.clientWidth
         resize(!sizes[1].hidden && matchMedia('(max-width: 680px)').matches ? 'read' : 'fit')

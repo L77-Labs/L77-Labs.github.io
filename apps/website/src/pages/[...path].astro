@@ -3,11 +3,13 @@ import {hasPublicEnglish} from "@l77/schema"
 import {getEntry,render} from 'astro:content'
 import {entries, site, url,base, questionNotes} from '../lib'
 import {renderMarkdown} from '@l77/schema/markdown'
+import {pageMetadata} from '../seo'
 import Privacy from "../components/Privacy.astro"
 import QuestionNotes from '../components/QuestionNotes.astro'
 import ContactLinks from '../components/ContactLinks.astro'
 import Showcase from '../components/Showcase.astro'
 import ReadingImage from '../components/ReadingImage.astro'
+import {brandIcon, coverImage, readingImages} from '../images'
 import '../styles/site.css'
 import '@l77/schema/reading.css'
 export async function getStaticPaths(){
@@ -31,12 +33,7 @@ const item=(section==='builds'||section==='journal')?lists[section].find(row=>ro
 const name=(d:{title:string,titleEn:string})=>en?d.titleEn:d.title
 const desc=(d:{description:string,descriptionEn:string})=>en?d.descriptionEn:d.description
 const sectionName={privacy:loc('隐私政策','Privacy Policy'),builds:'Builds',journal:'Journal',about:'About',questions:loc('尚未想清楚','Open Questions'),'':'Home'}[section]
-const title=item?((en ? item.data.seoTitleEn : item.data.seoTitle)?.trim() || name(item.data)):section?sectionName:site.name
-const description=section==='privacy'?loc('了解本站如何统计访问、使用 Google 搜索数据，以及如何撤销授权和申请删除数据。','How this site uses visitor statistics and Google Search Console data, and how to revoke access or request deletion.'):section==='questions'?loc('一些仍在思考的问题，以及它们后来如何发生变化。','Questions still in progress, and how those thoughts evolve over time.'):item?((en ? item.data.seoDescriptionEn : item.data.seoDescription)?.trim() || desc(item.data)):desc(site)
-const brand = site.name.replace(/[.*+?^$()|{}\[\]\\]/g, '\\$&')
-const cleanTitle = title.replace(new RegExp('(?:\\s*[|｜·—–-]\\s*'+brand+')+$','i'), '').trim()
-const pageTitle = cleanTitle.toLowerCase() === site.name.toLowerCase()
-  ? site.name : cleanTitle + (section === 'questions' ? ' | ' : ' · ') + site.name
+const {title:pageTitle, description}=pageMetadata(en,section,item)
 const path=[section,id].filter(Boolean).join('/')
 const article=item?.collection==='journal'?item:undefined
 const project=item?.collection==='builds'?item.data:undefined
@@ -46,6 +43,8 @@ const translated=article?(en?!article.data.draft:hasPublicEnglish(article.data))
 const otherSlug=article&&((en?article.data.slugZh:article.data.slugEn)??article.data.content_id??id)
 const alt=url((en?'':'en/')+(article?'journal/'+otherSlug:translated?path:section)+(section?'/':''))
 const canonical=new URL(link(path+(path?'/':'')),Astro.site)
+const alternate=site.english && translated ? new URL(alt,Astro.site) : undefined
+const defaultUrl=en===(site.defaultLanguage==='en') ? canonical : alternate
 const mdx=item?.filePath?.endsWith('.mdx')&&!en
 const rendered=item && mdx?await render(article ? (await getEntry('journal',article.data.content_id??article.id))! : item):null
 const renderedMarkdown=item&&!mdx?renderMarkdown(en?item.data.bodyEn:item.body||'',base,name(item.data)):null
@@ -89,33 +88,48 @@ const entity = item ? {
   ...pageInfo, '@type':article ? 'BlogPosting' : 'CreativeWork',
   '@id':canonical.href+'#work', creator:{'@id':author['@id']},
   mentions:mentions.length?mentions:undefined, hasPart:parts.length?parts:undefined,
-  name:name(item.data), author, mainEntityOfPage:canonical.href,
+  name:name(item.data), author,
+  mainEntityOfPage:{
+    '@type':'WebPage', '@id':canonical.href,
+    breadcrumb:{
+      '@type':'BreadcrumbList',
+      itemListElement:[
+        {'@type':'ListItem',position:1,name:site.name,item:absolute(link())},
+        {'@type':'ListItem',position:2,name:sectionName,item:absolute(link(section+'/'))},
+        {'@type':'ListItem',position:3,name:name(item.data),item:canonical.href},
+      ],
+    },
+  },
   image:item.data.cover ? absolute(url(item.data.cover)) : undefined,
   ...(article && {
     headline:name(article.data), datePublished:article.data.date,
     dateModified:article.data.updated ?? article.data.date
   })
 } : section === 'journal' || section === 'builds' ? {
-  '@type':'ItemList', name:sectionName, url:canonical.href,
+  '@type':'ItemList', name:sectionName, url:canonical.href, description,
   itemListElement:lists[section].map((row,i)=>({
     '@type':'ListItem', position:i+1, name:name(row.data),
     url:absolute(link(section+'/'+row.id+'/'))
   }))
-} : section === 'privacy' ? {...pageInfo,'@type':'WebPage',name:title} : section === 'questions' ? {...pageInfo,'@type':'CollectionPage',name:title,hasPart:parts.length?parts:undefined} : website
+} : section === 'privacy' ? {...pageInfo,'@type':'WebPage',name:sectionName} : section === 'questions' ? {...pageInfo,'@type':'CollectionPage',name:sectionName,hasPart:parts.length?parts:undefined} : website
 const jsonLd = JSON.stringify({'@context':'https://schema.org', ...entity}).replace(/</g,'\\u003c')
 const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 ---
 <!doctype html><html lang={loc('zh-CN','en')}><head>
-<link rel="icon" type="image/png" href={url('art/lmx-mark-v1.png')}/><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<link rel="icon" type="image/png" href={brandIcon}/><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
 <script is:inline type="application/ld+json" set:html={jsonLd} />
 <title>{pageTitle}</title><meta name="description" content={description}/>
-<link rel="canonical" href={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
+<link rel="canonical" href={canonical}/><meta property="og:title" content={pageTitle}/><meta property="og:description" content={description}/><meta property="og:url" content={canonical}/><meta property="og:type" content={section==='journal'&&id?'article':'website'}/>
 <meta property="og:image" content={new URL(url(item?.data.cover||'media/folds.svg'),Astro.site)}/>
-<link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>{site.english&&translated&&<link rel="alternate" hreflang={loc('en','zh-CN')} href={new URL(alt,Astro.site)}/>}
+<link rel="alternate" hreflang={loc('zh-CN','en')} href={canonical}/>
+{alternate&&<>
+  <link rel="alternate" hreflang={loc('en','zh-CN')} href={alternate}/>
+  <link rel="alternate" hreflang="x-default" href={defaultUrl}/>
+</>}
 {goatEndpoint&&<script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter={goatEndpoint.replace(/\/$/,'')+'/count'} data-goat-tracker></script>}
 {site.defaultLanguage==='en'&&site.english&&!section&&!en&&<script is:inline define:vars={{englishHome:url('en/')}}>if(sessionStorage.getItem('language')!=='zh')location.replace(englishHome)</script>}
 </head><body class:list={[!section && 'home']} data-event={id?(section==='journal'?'article_view':'project_view'):undefined}>
-<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={url('art/lmx-mark-v1.png')} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':section==='questions'&&n==='journal'?'location':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
+<header class="shell mast"><a class="brand" href={link()}><img class="brand-symbol" src={brandIcon} width="24" height="24" alt=""/>{site.name}</a><nav>{['builds','journal','about'].map(n=><a aria-current={section===n?'page':section==='questions'&&n==='journal'?'location':undefined} href={n==='about'?link()+'#about':link(n+'/')}>{n[0].toUpperCase()+n.slice(1)}</a>)}{site.english&&article&&<span class="locale">{en?(translated?<a href={alt} data-language="zh">中</a>:<span title="中文版暂未发布">中</span>):'中'} / {en?'EN':translated?<a href={alt} data-language="en">EN</a>:<span class="unavailable-language" tabindex="0" aria-disabled="true" aria-label="English version not available yet">EN<small lang="en">English version not available yet</small></span>}</span>}{site.english&&!article&&<a class="locale" data-language={loc('en','zh')} href={alt} lang={loc('en','zh-CN')}>{loc('EN','中文')}</a>}</nav></header>
 <main class="shell">
 {!section&&<>
 <section class="hero"><div><h1>{en?site.heroEn:site.hero}</h1></div><img src={url('art/home-topology.webp')} width="1105" height="214" alt=""/></section>
@@ -123,7 +137,7 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
 <Showcase projects={selected.slice(0,site.featuredCount)} en={en}/></section>
 <div class="lower"><section><header class="sectionhead"><h2>Journal <small>/ {loc('最近的思考','Recent writing')}</small></h2><a href={link('journal/')}>{loc('全部文章','All writing')}<span aria-hidden="true">&nbsp;↗</span></a></header>{recent.map(p=><a class="row" href={link('journal/'+p.id+'/')}><time>{(p.data.updated??p.data.date).slice(5).replace('-','.')} {p.data.updated&&loc('更新','updated')}</time><span>{name(p.data)}</span></a>)}{!recent.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}</section><section><h2 id="about" tabindex="-1">About <small>/ {loc('关于','Profile')}</small></h2>{about.map(paragraph=><p>{paragraph}</p>)}
 <ContactLinks en={en}/></section></div></>}
-{section==='privacy'&&<Privacy en={en} title={title}/>}
+{section==='privacy'&&<Privacy en={en} title={sectionName}/>}
 {section&&section!=='privacy'&&!item&&<section class="listing"><header class="pageTitle"><h1>{sectionName}</h1>{section!=='questions'&&<small>/ {section==='journal'?loc('文章','Writing'):loc('项目','Projects')}</small>}
 {section==='questions'&&<a class="questions-link" href={link('journal/')}>{loc('返回文章列表','Back to Journal')}</a>}
 {section==='journal'&&<a class="questions-link" href={link('questions/')}>{loc('尚未想清楚','Open Questions')}</a>}
@@ -145,8 +159,8 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
   )}
   {!lists.builds.length&&<p>{loc('暂无公开项目。','No public projects yet.')}</p>}
 </div>}
-{section==='journal'&&<>{categories.length>1&&<label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{categories.map(c=><option>{c}</option>)}</select></label>}{lists.journal.map(p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
-{p.data.cover&&<img src={url(p.data.cover)} alt="" loading="lazy" width="320" height="200"/>}
+{section==='journal'&&<>{categories.length>1&&<label>{loc('分类','Category')} <select id="category"><option value="">{loc('全部','All')}</option>{categories.map(c=><option>{c}</option>)}</select></label>}{lists.journal.map(async p=><a class:list={['journal-entry',!p.data.cover&&'without-cover']} data-category={p.data.category} href={link('journal/'+p.id+'/')}>
+{p.data.cover&&<img {...await coverImage(p.data.cover, true)} alt="" loading="lazy" decoding="async"/>}
 <div class="journal-entry-copy"><h2>{name(p.data)}</h2><p>{desc(p.data)}</p><div class="journal-entry-meta"><time datetime={p.data.updated??p.data.date}>{p.data.updated??p.data.date} {p.data.updated?loc('更新','updated'):loc('发布','published')}</time><span>{p.data.category}</span></div></div>
 </a>)}{!lists.journal.length&&<p>{loc('暂无文章。','No articles yet.')}</p>}<div class="pager" hidden><button id="back">{loc('上一页','Previous')}</button><output></output><button id="forward">{loc('下一页','Next')}</button></div></>}
 </section>}
@@ -156,10 +170,10 @@ const goatEndpoint=import.meta.env.PUBLIC_GOATCOUNTER_URL
   <span aria-hidden="true">←</span>
   <span>{section==='journal'?loc('返回文章列表','Back to Journal'):loc('返回项目列表','Back to Builds')}</span>
 </a><p class="meta">{item.data.category} · {'date' in item.data?item.data.date+' '+loc('发布','published')+(item.data.updated?' · '+item.data.updated+' '+loc('更新','updated'):''):projectStatus(item.data)}</p><h1 class="reading-title">{name(item.data)}</h1><p class="lead reading-lead">{en ? desc(item.data) : desc(item.data).split(/(?<=[，、。！？])/u).map(part=><span>{part}</span>)}</p><small>{item.data.tags.length ? item.data.tags.join(' / ') + ' · ' : ''}{Math.max(1,Math.ceil((en?item.data.bodyEn:item.body||'').length/(en?1000:400)))} {loc('分钟阅读','min read')}</small>
-{item.data.cover&&<img class="cover" src={url(item.data.cover)} alt=""/>}
+{item.data.cover&&<img class="cover" {...await coverImage(item.data.cover)} alt=""/>}
 {headings.length>=4&&<details><summary>{loc('目录','Contents')}</summary>{headings.map(h=><a href={'#'+h.slug}>{h.text}</a>)}</details>}
 {linkedProjects.length>0&&<p class="related-projects">{loc('关联项目','Related Project')} · {linkedProjects.map(({project,available})=>available?<a href={link('builds/'+project.id+'/')}>{en?project.data.titleEn:project.data.title}</a>:<span>{project.data.title}</span>)}</p>}
-<div class="prose reading-body">{renderedMarkdown?<div set:html={renderedMarkdown.html}/>:Content&&<Content/>}</div>
+<div class="prose reading-body">{renderedMarkdown?<div set:html={await readingImages(renderedMarkdown.html)}/>:Content&&<Content/>}</div>
 {(sourceUrl||project?.demo)&&<div class="project-links">
   {sourceUrl&&<a data-event="source_click" href={sourceUrl}>{loc('查看源码','Source code')}</a>}
   {project?.demo&&<a data-event="project_click" href={project.demo}>Demo</a>}
