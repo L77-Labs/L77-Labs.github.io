@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 const line = z.string().trim().min(1).max(500);
+const aboutText = z.string().trim().min(1).max(1000);
 const link = z
   .string()
   .max(2000)
@@ -105,8 +106,8 @@ export const settingsSchema = z
     heroEn: line,
     subtitle: line,
     subtitleEn: line,
-    about: line,
-    aboutEn: line,
+    about: aboutText,
+    aboutEn: aboutText,
     cooperation: line,
     cooperationEn: line,
     github: link,

@@ -1,10 +1,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import site from "../content/site.json" with { type: "json" };
 import {
   schemas,
   settingsSchema,
   slugSchema,
 } from "../packages/content-schema/index.js";
+
+test("中英文 About 各允许 1000 个字符，标题仍限 500 个字符", () => {
+  const intro = "a".repeat(498) + "\n\n" + "b".repeat(500);
+  for (const key of ["about", "aboutEn"]) {
+    assert.equal(settingsSchema.parse({ ...site, [key]: intro })[key], intro);
+    for (const value of ["  ", intro + "x"]) {
+      assert.equal(settingsSchema.safeParse({ ...site, [key]: value }).success, false);
+    }
+  }
+  assert.equal(settingsSchema.safeParse({ ...site, hero: "a".repeat(501) }).success, false);
+});
+
 test("项目字段及路径限制", () => {
   const project = {
     title: "测试",
